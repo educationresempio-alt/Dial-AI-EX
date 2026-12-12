@@ -1,0 +1,41 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Scopri Rallentamento EX" Manufacturer="Scopri Rallentamento EX"
+           Version="1.0.0" Language="1040" Codepage="1252" Scope="perUser"
+           InstallerVersion="500" UpgradeCode="8FA19A14-3FE8-4BB9-B500-87F7D18568C7">
+    <SummaryInformation Description="Scopri Rallentamento EX" />
+    <MajorUpgrade DowngradeErrorMessage="È già installata una versione più recente di Scopri Rallentamento EX." />
+    <MediaTemplate EmbedCab="yes"/>
+    <Icon Id="ScopriIcon.ico" SourceFile="$(var.ProductIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="ScopriIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/educationresempio-alt/Scopri-Rallentamento-EX" />
+    <Property Id="EX_MAJOR">
+      <RegistrySearch Id="OsMajor" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
+                      Name="CurrentMajorVersionNumber" Type="raw" Bitness="always64"/>
+    </Property>
+    <Launch Condition="Installed OR (VersionNT64 AND EX_MAJOR)"
+            Message="Per installare Scopri Rallentamento EX occorre Windows 10 o 11 a 64 bit." />
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="LocalProgramsEX" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Scopri Rallentamento EX">
+          <Component Id="MainApp" Guid="81B04AC0-930E-4377-98BD-E74304D95B35">
+            <File Id="ExeFile" Source="$(var.ProductExe)" />
+            <RegistryValue Root="HKCU" Key="Software\Scopri Rallentamento EX" Name="InstallPath"
+                           Value="[INSTALLFOLDER]" Type="string" KeyPath="yes"/>
+            <RemoveFolder Id="RemoveInstalledFiles" On="uninstall"/>
+          </Component>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="MainShortcut" Guid="A7A7814A-9D30-4F60-A84C-0F994B601162">
+        <Shortcut Id="ScopriEXShortcut" Name="Scopri Rallentamento EX" Description="Diagnosi delle prestazioni e registro locale"
+                  Target="[#ExeFile]" WorkingDirectory="INSTALLFOLDER" Icon="ScopriIcon.ico" />
+        <RegistryValue Root="HKCU" Key="Software\Scopri Rallentamento EX" Name="StartMenu" Type="integer" Value="1" KeyPath="yes"/>
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Performance" Title="Scopri Rallentamento EX" Level="1">
+      <ComponentRef Id="MainApp"/>
+      <ComponentRef Id="MainShortcut"/>
+    </Feature>
+  </Package>
+</Wix>
