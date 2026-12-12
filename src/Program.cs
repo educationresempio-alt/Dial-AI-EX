@@ -6,8 +6,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Scopri Rallentamento EX")]
 [assembly: AssemblyProduct("Scopri Rallentamento EX")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace ScopriEX
 {
@@ -16,6 +16,7 @@ namespace ScopriEX
         [STAThread]
         static int Main(string[] args)
         {
+            SensorResources.Register();
             Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("it-IT");
             try
             {
@@ -40,6 +41,7 @@ namespace ScopriEX
                 if (args.Length == 0) MessageBox.Show(e.Message,App.Name,MessageBoxButtons.OK,MessageBoxIcon.Error);
                 return 1;
             }
+            finally { ThermalFeed.Shutdown(); }
         }
     }
 }

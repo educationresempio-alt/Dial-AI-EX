@@ -1,8 +1,8 @@
 # Scopri Rallentamento EX
 
-Diagnostica locale delle prestazioni per Windows. Misura il carico, distingue i processi avviati da ChatGPT e Codex e permette di chiudere una singola istanza dopo la conferma. Il registro conserva le prove e gli interventi.
+Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, distingue i processi avviati da ChatGPT e Codex e permette di chiudere una singola istanza dopo la conferma. Il registro conserva le prove e gli interventi.
 
-[Scarica la versione 1.1.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v1.1.0) · [Registro tecnico](docs/INTERVENTI.md)
+[Scarica la versione 1.2.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v1.2.0) · [Registro tecnico](docs/INTERVENTI.md)
 
 ![Schermata di analisi con dati simulati](docs/anteprima.png)
 
@@ -10,7 +10,7 @@ Diagnostica locale delle prestazioni per Windows. Misura il carico, distingue i 
 
 ## Installazione
 
-La versione 1.1.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 1.0.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
+La versione 1.2.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 1.1.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
 
 | File della release | Uso |
 |---|---|
@@ -19,6 +19,24 @@ La versione 1.1.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o su
 | `SHA256SUMS.txt` | Contiene le impronte SHA-256 dei due file. |
 
 I pacchetti non hanno una firma digitale. Si può calcolare l’impronta con `Get-FileHash .\Scopri-Rallentamento-EX.msi -Algorithm SHA256` e confrontarla con il file della stessa release. Se il PC richiede software firmato, seguire le procedure del proprio amministratore.
+
+## Temperature di CPU, scheda madre e GPU
+
+![Monitoraggio con dati simulati della CPU, della scheda madre e della GPU](docs/temperature.png)
+
+*Esempio con sensori simulati. I valori reali dipendono dal PC.*
+
+Apri **Temperature** per avviare le letture. Ogni due secondi circa il grafico si aggiorna con i valori principali in °C. Restano visibili gli ultimi 60 campioni. La tabella mostra per ogni sensore il dispositivo, la fonte, il valore attuale, il minimo, la media e il massimo dall'inizio della sessione.
+
+- **Pausa** e **Riprendi** controllano il monitoraggio, che continua anche quando cambi scheda. **Azzera** cancella le statistiche in memoria e conserva i rapporti già salvati.
+- **Avvia scansione** salva le temperature per la durata della prova, anche se la scheda è in pausa. Il rapporto HTML riporta il riepilogo per sensore. Il JSON include anche la sequenza delle temperature principali. La vista in tempo reale da sola non scrive un registro continuo sul disco.
+- **Guida sensori** mostra lo stato della sessione e la presenza di PawnIO. Da qui puoi consultare le licenze e i riferimenti ai sorgenti.
+
+Il lettore [LibreHardwareMonitorLib 0.9.6](https://www.nuget.org/packages/LibreHardwareMonitorLib/0.9.6) è incorporato sia nell'MSI sia nell'EXE. Rileva l'hardware di ciascun PC, compresi i processori Intel e AMD e le GPU NVIDIA, AMD e Intel supportate. Se mancano dati, EX cerca le fonti WMI di LibreHardwareMonitor e OpenHardwareMonitor eventualmente in esecuzione e le zone termiche di Windows identificate con il nome del componente.
+
+Per la CPU hanno precedenza il sensore Package e la temperatura del die. Per la scheda madre vengono usate le letture esplicitamente identificate come scheda o sistema. Per la GPU viene mostrata la temperatura principale, con il punto caldo separato in tabella. A parità di priorità la scheda mostra la temperatura più alta fra quelle disponibili. Una zona anonima o una distanza dal limite termico non viene usata come temperatura del componente.
+
+**Se compare n.d.** il dato non è disponibile. Alcune schede non espongono i sensori e su alcune configurazioni servono [privilegi aggiuntivi o un driver di accesso hardware](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor#administrator-rights). Se il computer lo consente, valuta con il tuo amministratore il [driver ufficiale firmato PawnIO](https://pawnio.eu/). Riapri EX dopo la configurazione. Il programma non installa driver, non cambia la velocità delle ventole e non simula letture mancanti.
 
 ## Come verificare un rallentamento
 
@@ -66,6 +84,6 @@ La durata da riga di comando va da 3 a 120 secondi. Il codice di uscita è 0 per
 
 ## Compilazione e test
 
-Su Windows x64 servono PowerShell, il compilatore C# di .NET Framework 4.8 e, per l’MSI, il runtime .NET 8 o 9. Dalla radice del progetto esegui `.\Build.ps1 -Test`. L’output è in `dist`. Il primo build dell’MSI scarica WiX 5.0.2 da NuGet e controlla la sua impronta SHA-256. Per compilare e provare il solo eseguibile senza scaricare WiX usa `.\Build.ps1 -PortableOnly -Test`.
+Su Windows x64 servono PowerShell, il compilatore C# di .NET Framework 4.8 e, per l’MSI, il runtime .NET 8 o 9. Dalla radice del progetto esegui `.\Build.ps1 -Test`. L’output è in `dist`. La prima compilazione scarica i componenti dei sensori e le relative licenze. L'MSI richiede anche WiX 5.0.2. Gli script verificano le impronte SHA-256. Per compilare il solo eseguibile senza scaricare WiX usa `.\Build.ps1 -PortableOnly -Test`. La distribuzione incorpora le librerie originali senza modificarle. I riferimenti ai pacchetti, ai sorgenti e alle licenze sono disponibili in **Temperature → Guida sensori → Licenze e sorgenti**.
 
 I test usano dati simulati e cartelle isolate in `build`. Il test dei comandi crea due copie temporanee del solo eseguibile di prova. Verifica che il primo pulsante di terminazione agisca su una sola copia e che l'altra riceva la richiesta di chiusura normale. I processi di prova si chiudono anche in caso di interruzione del collaudo. Per i test grafici serve una sessione desktop Windows.

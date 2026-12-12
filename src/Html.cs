@@ -64,6 +64,7 @@ li{margin:7px 0}ul{padding-left:20px;margin-bottom:0}.warn{border-left:4px solid
             s.Append("<p>App ChatGPT e Codex <b>" + App.Pc(r.Direct) + "</b> · Processi discendenti <b>" + App.Pc(r.Child) +
                 "</b> · Altri <b>" + App.Pc(r.Other) + "</b> · EX <b>" + App.Pc(r.Diagnostic) + "</b> · Non attribuita <b>" + App.Pc(r.Unknown) + "</b></p>");
             s.Append("<p class='sub'>Il gruppo dipende dai processi ancora visibili. Le percentuali sono riferite alla capacità totale. Arrotondamenti e letture non simultanee possono produrre piccoli scarti.</p></section>");
+            if (r.Temperatures!=null) TemperatureTable(s,r.Temperatures);
             if (previous != null)
             {
                 s.Append("<section><h2>Confronto con la scansione precedente</h2><p>" + E(r.Compare(previous)) + "</p>");
@@ -98,6 +99,25 @@ li{margin:7px 0}ul{padding-left:20px;margin-bottom:0}.warn{border-left:4px solid
             s.Append("<footer><span>Scopri Rallentamento EX " + E(r.Version) + " · " + E(r.Id.Substring(0,8)) +
                 "</span><span>Rapporto locale · Nessuna impostazione modificata</span></footer></body></html>");
             return s.ToString();
+        }
+        static void TemperatureTable(StringBuilder s,TemperatureReport log)
+        {
+            s.Append("<article><h2>Temperature</h2><p>"+E(log.Summary())+"</p>");
+            s.Append("<p class='sub'>Ultima lettura dei sensori principali · "+log.Frames+
+                " campioni. Minimo, media e massimo sono calcolati sui soli valori disponibili per ciascun sensore.</p>");
+            if(log.Sensors.Count>0)
+            {
+                s.Append("<table><thead><tr><th>Componente</th><th>Dispositivo e sensore</th><th>Ultima</th><th>Min</th><th>Media</th><th>Max</th><th>Letture</th></tr></thead><tbody>");
+                foreach(var t in log.Sensors)
+                    s.Append("<tr><td>"+E(t.Part)+"</td><td>"+E(t.Device)+" · "+E(t.Sensor)+"<br><span class='sub'>"+
+                        E(t.Source)+"</span></td><td>"+Thermal.Format(t.Current)+"</td><td>"+Thermal.Format(t.Min)+
+                        "</td><td>"+Thermal.Format(t.Mean)+"</td><td>"+Thermal.Format(t.Max)+"</td><td>"+t.Count+"</td></tr>");
+                s.Append("</tbody></table>");
+            }
+            if(Enumerable.Range(0,3).Any(i=>!log.Value(i).HasValue))
+                s.Append("<p class='sub'>n.d. indica che il sensore principale non era leggibile alla fine della misura. Apri Temperature → Guida sensori per verificare la configurazione.</p>");
+            foreach(var note in log.Notes) s.Append("<p class='sub'>"+E(note)+"</p>");
+            s.Append("</article>");
         }
     }
 }

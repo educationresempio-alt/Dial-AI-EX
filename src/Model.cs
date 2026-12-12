@@ -8,7 +8,7 @@ namespace ScopriEX
     internal static class App
     {
         public const string Name = "Scopri Rallentamento EX";
-        public const string Version = "1.1.0";
+        public const string Version = "1.2.0";
         public const string Other = "Altri processi";
         public const string Agents = "ChatGPT / Codex";
         public const string Child = "Avviati dagli agenti";
@@ -85,6 +85,7 @@ namespace ScopriEX
         public List<string> Info = new List<string>(), Warnings = new List<string>();
         public List<string> Actions = new List<string>(), Steps = new List<string>();
         public string Finding;
+        public TemperatureReport Temperatures;
         public void Warn(string message) { if (!Warnings.Contains(message)) Warnings.Add(message); }
         public string Summary()
         {

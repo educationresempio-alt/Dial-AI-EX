@@ -14,9 +14,10 @@ try {
     $msi = Join-Path $dist.FullName "$product.msi"
     & .\packaging\Icon.ps1 -OutputPath $icon
     $sources = @(Get-ChildItem -LiteralPath src -Filter '*.cs' | Sort-Object Name | ForEach-Object { $_.FullName })
-    $flags = @('/nologo','/optimize+','/platform:anycpu','/codepage:65001','/warnaserror+',
+    $flags = @('/nologo','/optimize+','/platform:x64','/codepage:65001','/warnaserror+',
         '/r:System.Management.dll','/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll',
         '/r:System.Drawing.dll','/win32manifest:src\App.manifest',"/win32icon:$icon")
+    $flags += @(& .\packaging\Sensors.ps1 -Cache (Join-Path $build.FullName 'sensors'))
     & $cc @flags /target:winexe "/out:$exe" @sources
     if ($LASTEXITCODE) { throw 'Compilazione non riuscita.' }
     if ($Test) {

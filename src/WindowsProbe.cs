@@ -211,18 +211,24 @@ namespace ScopriEX
             int own;
             using (var me = Process.GetCurrentProcess()) own = me.Id;
             var analyzer = new Analyzer(report, own);
-            Sample previous = Snapshot(token);
-            while (report.Seconds < seconds - 0.1)
+            var heat = new ThermalLog();
+            using (ThermalFeed.Watch(heat))
             {
-                int ms = (int)Math.Max(250, Math.Min(seconds <= 10 ? 1000 : 2000, (seconds - report.Seconds) * 1000));
-                if (token.WaitHandle.WaitOne(ms)) token.ThrowIfCancellationRequested();
-                Sample current = Snapshot(token);
-                analyzer.Add(previous, current);
-                previous = current;
-                progress(Math.Min(88, 5 + (int)(83 * report.Seconds / seconds)),
-                    "Misura in corso  ·  " + Math.Min(seconds, (int)report.Seconds) + " / " + seconds + " s  ·  CPU " +
-                    App.Pc(report.Points.Last().Cpu));
+                Sample previous = Snapshot(token);
+                while (report.Seconds < seconds - 0.1)
+                {
+                    int ms = (int)Math.Max(250, Math.Min(seconds <= 10 ? 1000 : 2000, (seconds - report.Seconds) * 1000));
+                    if (token.WaitHandle.WaitOne(ms)) token.ThrowIfCancellationRequested();
+                    Sample current = Snapshot(token);
+                    analyzer.Add(previous, current);
+                    previous = current;
+                    progress(Math.Min(88, 5 + (int)(83 * report.Seconds / seconds)),
+                        "Misura in corso  ·  " + Math.Min(seconds, (int)report.Seconds) + " / " + seconds + " s  ·  CPU " +
+                        App.Pc(report.Points.Last().Cpu));
+                }
             }
+            report.Temperatures=heat.Snapshot();
+            step("Temperature · " + report.Temperatures.Summary() + " · letture " + report.Temperatures.Frames + ".");
             step("Acquisiti " + report.Points.Count + " intervalli. Ricalcolate le parentele dei processi a ogni lettura.");
             token.ThrowIfCancellationRequested();
             progress(91, "Controllo di GPU, avvio ed eventi");

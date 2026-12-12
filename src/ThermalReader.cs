@@ -1,0 +1,219 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Management;
+using System.Text.RegularExpressions;
+using System.Threading;
+using LibreHardwareMonitor.Hardware;
+
+namespace ScopriEX
+{
+    internal sealed class HardwareReader : IDisposable
+    {
+        readonly Computer computer=new Computer();
+        readonly List<string> errors=new List<string>();
+        internal HardwareReader()
+        {
+            computer.Open();
+            Enable(()=>computer.IsCpuEnabled=true,Thermal.Cpu);
+            Enable(()=>computer.IsGpuEnabled=true,Thermal.Gpu);
+            Enable(()=>computer.IsMotherboardEnabled=true,Thermal.Board);
+        }
+        void Enable(Action enable,string kind)
+        {
+            try { enable(); }
+            catch(Exception) { errors.Add("Lettore integrato non disponibile per "+kind+"."); }
+        }
+        internal void Read(ThermalFrame frame)
+        {
+            frame.Notes.AddRange(errors);
+            var devices=computer.Hardware.ToList();
+            foreach (var hardware in devices)
+            {
+                string name=hardware.Name;
+                if(devices.Count(d=>d.Name==name)>1) name+=" #"+(devices.IndexOf(hardware)+1);
+                Visit(hardware,name,frame);
+            }
+        }
+        static void Visit(IHardware h,string device,ThermalFrame frame)
+        {
+            string part;
+            switch(h.HardwareType)
+            {
+                case HardwareType.Cpu: part=Thermal.Cpu; break;
+                case HardwareType.GpuNvidia: case HardwareType.GpuAmd: case HardwareType.GpuIntel: part=Thermal.Gpu; break;
+                case HardwareType.Motherboard: case HardwareType.SuperIO: case HardwareType.EmbeddedController: part=Thermal.Board; break;
+                default: return;
+            }
+            try
+            {
+                h.Update();
+                foreach(var s in h.Sensors)
+                    if(s.SensorType==SensorType.Temperature && s.Value.HasValue)
+                        frame.Add(part,device,s.Name,"LibreHardwareMonitor",s.Value.Value);
+            }
+            catch(Exception) { frame.Notes.Add("Lettura incompleta per "+part+"."); }
+            foreach(var sub in h.SubHardware) Visit(sub,device+" · "+sub.Name,frame);
+        }
+        public void Dispose() { computer.Close(); }
+    }
+
+    internal sealed class SensorReader : IDisposable
+    {
+        HardwareReader hardware;
+        readonly HashSet<string> disabled=new HashSet<string>();
+        int round;
+        internal SensorReader()
+        {
+            try { hardware=new HardwareReader(); } catch(Exception) { hardware=null; }
+        }
+
+        // Keep unknown ACPI zones and unlabelled probes out of the three main readings.
+        static void ReadWindows(ManagementObject o,ThermalFrame values)
+        {
+            string zone=Convert.ToString(o["Name"]);
+            string part=Thermal.Zone(zone);
+            if(part==null || o["HighPrecisionTemperature"]==null) return;
+            double c=Convert.ToDouble(o["HighPrecisionTemperature"],CultureInfo.InvariantCulture)/10d-273.15;
+            values.Add(part,zone.Split('\\').Last(),part==Thermal.Board ? "Motherboard" : part,"Windows ACPI",c);
+        }
+        internal static void External(ThermalFrame values,string id,string name,string source,double value)
+        {
+            string[] p=id.Trim('/').Split('/');
+            if(p.Length<3) return;
+            string hw=p[0].ToLowerInvariant();
+            string part=null;
+            if(Regex.IsMatch(hw,@"^(intelcpu|amdcpu|amdcpu[0-9a-f]+|cpu)$")) part=Thermal.Cpu;
+            else if(hw.Contains("gpu")) part=Thermal.Gpu;
+            else if(Regex.IsMatch(hw,@"^(lpc|mainboard|motherboard|superio|embeddedcontroller|nct\w+|it\d+\w*|w83\w+|ec)$")) part=Thermal.Board;
+            if(part==null) return;
+            string number=Regex.IsMatch(p[1],@"^\d+$") ? " #"+p[1] : "";
+            values.Add(part,hw+number,name,source,value);
+        }
+        void Fallback(string scope,string query,ThermalFrame frame,Action<ManagementObject,ThermalFrame> add)
+        {
+            if(disabled.Contains(scope) || Thermal.Parts.All(frame.Has)) return;
+            try
+            {
+                var values=new ThermalFrame();
+                var opt=new EnumerationOptions {ReturnImmediately=true,Rewindable=false,Timeout=TimeSpan.FromSeconds(2)};
+                using(var search=new ManagementObjectSearcher(scope,query,opt))
+                using(var results=search.Get())
+                    foreach(ManagementObject o in results) using(o) add(o,values);
+                frame.AddMissing(values);
+                if(values.Sensors.Count==0) disabled.Add(scope);
+            }
+            catch(Exception) { disabled.Add(scope); }
+        }
+        internal ThermalFrame Read()
+        {
+            var frame=new ThermalFrame();
+            if(++round%30==0) disabled.Clear();
+            if(hardware==null) frame.Notes.Add("Lettore integrato non disponibile. Verifica delle fonti Windows.");
+            else
+            {
+                try { hardware.Read(frame); }
+                catch(Exception) { frame.Notes.Add("Lettura hardware incompleta."); }
+            }
+            foreach(string service in new[]{"LibreHardwareMonitor","OpenHardwareMonitor"})
+                Fallback(@"root\"+service,"SELECT Identifier, Name, Value FROM Sensor WHERE SensorType='Temperature'",frame,
+                    (item,list)=>{
+                        if(item["Value"]!=null)
+                            External(list,Convert.ToString(item["Identifier"]),Convert.ToString(item["Name"]),
+                                "WMI "+service,Convert.ToDouble(item["Value"],CultureInfo.InvariantCulture));
+                    });
+            Fallback(@"root\cimv2","SELECT Name, HighPrecisionTemperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation",frame,ReadWindows);
+            return frame;
+        }
+        public void Dispose() { if(hardware!=null) hardware.Dispose(); }
+    }
+
+    // One background reader for the live page and any concurrent diagnostic scan.
+    internal static class ThermalFeed
+    {
+        static readonly object gate=new object();
+        static readonly List<ThermalLog> listeners=new List<ThermalLog>();
+        static readonly AutoResetEvent changed=new AutoResetEvent(false);
+        static Thread worker;
+        internal static IDisposable Watch(ThermalLog log)
+        {
+            lock(gate)
+            {
+                listeners.Add(log);
+                if(worker==null)
+                {
+                    worker=new Thread(Poll){ IsBackground=true,Name="Temperature EX" };
+                    worker.Start();
+                }
+                else changed.Set();
+                return new Lease(log);
+            }
+        }
+        sealed class Lease : IDisposable
+        {
+            ThermalLog log;
+            internal Lease(ThermalLog l) { log=l; }
+            public void Dispose()
+            {
+                lock(gate)
+                {
+                    if(log==null) return;
+                    listeners.Remove(log);
+                    log=null;
+                    if(listeners.Count==0) changed.Set();
+                }
+            }
+        }
+        static void Poll()
+        {
+            Thread.CurrentThread.CurrentCulture=CultureInfo.GetCultureInfo("it-IT");
+            SensorReader reader=null;
+            try
+            {
+                while(true)
+                {
+                    ThermalLog[] pending;
+                    lock(gate)
+                    {
+                        if(listeners.Count==0) break;
+                        pending=listeners.ToArray();
+                    }
+                    ThermalFrame frame;
+                    try
+                    {
+                        if(reader==null) reader=new SensorReader();
+                        frame=reader.Read();
+                    }
+                    catch(Exception)
+                    {
+                        frame=new ThermalFrame();
+                        frame.Notes.Add("Sensori non raggiungibili. Nuovo tentativo in corso.");
+                    }
+                    lock(gate)
+                        foreach(var sink in pending) if(listeners.Contains(sink)) sink.Push(frame);
+                    changed.WaitOne(2000);
+                }
+            }
+            finally
+            {
+                try { if(reader!=null) reader.Dispose(); } catch(Exception) { }
+                lock(gate)
+                {
+                    worker=null;
+                    if(listeners.Count>0)
+                    {
+                        worker=new Thread(Poll){ IsBackground=true,Name="Temperature EX" };
+                        worker.Start();
+                    }
+                }
+            }
+        }
+        internal static void Shutdown()
+        {
+            Thread exiting;
+            lock(gate) { listeners.Clear(); exiting=worker; changed.Set(); }
+            if(exiting!=null) exiting.Join(2000);
+        }
+    }
+}

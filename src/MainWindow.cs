@@ -20,8 +20,8 @@ namespace ScopriEX
         readonly Journal journal;
         readonly float scale;
         readonly Panel head = new Panel(), nav = new Panel(), body = new Panel(), rail = new Panel(), fill = new Panel();
-        readonly Panel[] pages = { new Panel(), new Panel(), new Panel() };
-        readonly Button[] tabs = new Button[3];
+        readonly Panel[] pages = { new Panel(), new Panel(), new Panel(), new Panel() };
+        readonly Button[] tabs = new Button[4];
         readonly Label[] measures = new Label[4], hints = new Label[4];
         readonly Panel[] cards = new Panel[4];
         readonly ToolTip tip = new ToolTip();
@@ -129,8 +129,8 @@ namespace ScopriEX
             duration.SelectedIndex = 1; duration.AccessibleName = "Durata della scansione";
             head.Controls.Add(duration);
             start = ButtonOn(head,"Avvia scansione", Color.FromArgb(101,231,201), Ink, RunScan);
-            string[] names = {"Analisi", "Registro", "Cronologia"};
-            for (int i=0;i<3;i++)
+            string[] names = {"Analisi", "Registro", "Cronologia", "Temperature"};
+            for (int i=0;i<tabs.Length;i++)
             {
                 int index = i;
                 tabs[i] = ButtonOn(nav,names[i], White, Muted, delegate { Safe(() => SelectPage(index)); });
@@ -138,6 +138,7 @@ namespace ScopriEX
             }
             openFolder = ButtonOn(nav, "Apri cartella locale", White, Jade, delegate { Safe(() => Open(journal.Root)); });
             MakePages();
+            MakeTemperatures();
             Resize += delegate { LayoutAll(); };
             FormClosing += delegate(object sender,FormClosingEventArgs e)
             {
@@ -235,7 +236,7 @@ namespace ScopriEX
             Place(title,82,13,w-445,39); Place(caption,84,51,w-445,25);
             Place(duration,w-342,33,133,33); Place(start,w-192,24,168,45);
             Place(nav,0,92,w,49);
-            for (int i=0;i<3;i++) Place(tabs[i],16+127*i,5,121,39);
+            for (int i=0;i<tabs.Length;i++) Place(tabs[i],16+127*i,5,121,39);
             Place(openFolder,w-209,5,187,39);
             Place(body,22,157,w-44,h-211);
             Place(rail,0,h-40,w,3); Place(fill,0,0,(int)(w*percent/100d),3);
@@ -267,18 +268,20 @@ namespace ScopriEX
             Place(kind,0,40,153,29); Place(note,166,40,width-302,29); Place(addNote,width-124,34,124,37);
             Place(logGrid,0,87,width,height-87);
             Place(history,0,0,width,height-59); Place(showHistory,width-170,height-45,170,41);
+            LayoutTemperatures(width,height);
         }
 
         void SelectPage(int n)
         {
             selected = n;
-            for(int i=0;i<3;i++)
+            for(int i=0;i<tabs.Length;i++)
             {
                 tabs[i].BackColor = n==i ? Color.FromArgb(218,244,238) : White;
                 tabs[i].ForeColor = n==i ? Jade : Muted;
                 pages[i].Visible = n==i;
             }
             if (n == 1) RefreshLog();
+            if (n == 3) OpenTemperatures();
         }
 
         void RefreshLog()
@@ -373,7 +376,9 @@ namespace ScopriEX
             try
             {
                 var report = await Task.Run(() => journal.Scan(seconds, token, (n, msg) => channel.Report(Tuple.Create(n,msg))));
+                bool monitoring = selected == 3;
                 ShowFresh(report);
+                if (monitoring) SelectPage(3);
                 Progress(100, report.Warnings.Count > 0 ? "Scansione completata con avvisi. Consulta il rapporto HTML." :
                     "Seleziona una riga e scegli «Termina processo…» per controllare le singole istanze.");
             }
@@ -396,7 +401,7 @@ namespace ScopriEX
         }
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { tip.Dispose(); foreach(var f in fonts) f.Dispose(); }
+            if (disposing) { CloseTemperatures(); tip.Dispose(); foreach(var f in fonts) f.Dispose(); }
             base.Dispose(disposing);
         }
     }

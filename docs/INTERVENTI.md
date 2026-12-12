@@ -46,3 +46,15 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Collaudo | Corretto un identificativo simulato incoerente che lasciava disattivato il comando nella prova grafica. Evidenziati i comandi disabilitati. Superate 43 verifiche. La conferma simulata fa parte solo del programma di test. |
 | Isolamento | Utilizzate due istanze temporanee del programma di test per verificare la selezione, il rifiuto di un PID con data errata, l'annullamento, la terminazione di una sola istanza e la chiusura normale dell'altra. Nessun programma preesistente chiuso. |
 | Pacchetto | Provati l'aggiornamento MSI dalla versione 1.0.0 alla 1.1.0, l'identità fra eseguibile installato e portatile, la scansione in sola lettura e la rimozione dell'installazione di prova. Conservati registro e rapporti precedenti. |
+
+## 12 dicembre 2026 · Monitoraggio delle temperature nella versione 1.2.0
+
+| Fase | Intervento e verifica |
+|---|---|
+| Compatibilità | Esaminate le fonti Windows e la libreria multimarche. Scartata la possibilità di attribuire una zona termica generica alla CPU o alla scheda madre. |
+| Distribuzione | Incorporati LibreHardwareMonitorLib 0.9.6 x64 e dipendenze nell'eseguibile. Aggiunti controllo SHA-256, avvisi delle terze parti e riferimenti ai sorgenti. Nessuna installazione di driver. |
+| Rilevamento | Lettura ricorsiva di CPU, sensori sulla scheda madre e GPU. Aggiunte le fonti WMI facoltative e il riconoscimento delle sole zone termiche identificate. Distinti i sensori ausiliari dai principali. |
+| Interfaccia | Aggiunti grafico delle ultime 60 letture, statistiche per singolo sensore, pausa, ripresa, azzeramento e guida. Le letture in tempo reale e le scansioni condividono un lettore in background. |
+| Registrazione | Aggiunti riepiloghi nel registro e nei rapporti HTML e dati per sensore nel JSON. Verificata la compatibilità con i rapporti precedenti. |
+| Prove | Corretto il riconoscimento delle zone con nomi separati da punti. Superati 56 test con dati simulati e processi temporanei. Verificati con misure fisiche la temperatura GPU e il punto caldo. CPU e scheda madre non hanno fornito misure nell'ambiente di prova e sono state verificate con dati simulati. |
+| Pacchetti | Eseguiti aggiornamento MSI dalla 1.1.0, scansione, controllo HTML e JSON, rimozione dell'installazione temporanea e verifica dell'EXE portatile con pausa, azzeramento e ripresa. |

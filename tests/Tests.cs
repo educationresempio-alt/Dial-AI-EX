@@ -68,7 +68,7 @@ namespace ScopriEX
             r.Memory=16; r.Free=0.8; r.Paging=false; r.Disk=96; r.Interpret();
             Check(r.Finding.Contains("memoria") && r.Finding.Contains("disco") && r.Actions.Count==3,"Pressione su memoria e disco");
         }
-        static void Snapshot(Journal j,string name, Report fresh=null)
+        static void Snapshot(Journal j,string name, Report fresh=null,TemperatureReport temperatures=null)
         {
             using (var win = new MainWindow(j))
             {
@@ -78,6 +78,7 @@ namespace ScopriEX
                 win.Location=new Point(-30000,-30000);
                 win.Opacity=0;
                 win.Show();
+                if(temperatures!=null) win.PreviewTemperatures(temperatures);
                 if(fresh != null)
                 {
                     win.ShowFresh(fresh);
@@ -242,9 +243,88 @@ namespace ScopriEX
                 win.Close();
             }
         }
+
+        static void VerifyTemperatures(Journal demo,Report report)
+        {
+            Check(SensorResources.Notices().Contains("Mozilla Public License") && SensorResources.Notices().Contains("HIDSharp"),
+                "Licenze e riferimenti ai sorgenti presenti nel programma");
+            Check(Thermal.Zone(@"_TZ.TZ00")==null && Thermal.Zone(@"\_TZ.TZ00")==null &&
+                Thermal.Zone(@"\_TZ.CPUZ")==Thermal.Cpu && Thermal.Zone(@"\_TZ.MB")==Thermal.Board,
+                "Solo le zone termiche esplicitamente identificate sono assegnate");
+            var log=new ThermalLog();
+            var f=new ThermalFrame();
+            f.Add(Thermal.Cpu,"CPU","CPU Core #1 Distance to TjMax","LHM",33);
+            f.Add(Thermal.Gpu,"GPU","GPU Core","LHM",double.NaN);
+            f.Add(Thermal.Board,"MB","System","LHM",null);
+            f.Add(Thermal.Cpu,"CPU","CPU Package","LHM",0);
+            f.Add(Thermal.Board,"MB","System","LHM",127);
+            Check(f.Sensors.Count==0,"Valori assenti, sentinelle e distanza dal limite escluse");
+            f.Add(Thermal.Cpu,"Processore A","Core (Tctl/Tdie)","LHM",56);
+            f.Add(Thermal.Cpu,"Processore A","CPU Core #1","LHM",60);
+            f.Add(Thermal.Board,"MB A","VRM","LHM",75);
+            f.Add(Thermal.Gpu,"GPU A","GPU Hot Spot","LHM",88);
+            log.Push(f);
+            var first=log.Snapshot();
+            Check(first.Value(0)==56 && first.Value(1)==null && first.Value(2)==null,
+                "CPU AMD identificata, punto caldo GPU e VRM separati");
+            var other=new ThermalFrame();
+            SensorReader.External(other,"/lpc/nct6779/temperature/1","Motherboard","WMI",42);
+            SensorReader.External(other,"/intelcpu/0/temperature/0","CPU Package","WMI",58);
+            SensorReader.External(other,"/gpu-amd/0/temperature/0","GPU Core","WMI",65);
+            SensorReader.External(other,"/hdd/0/temperature/0","Temperature","WMI",30);
+            f.AddMissing(other);
+            log.Push(f);
+            var second=log.Snapshot();
+            Check(second.Value(0)==56 && second.Value(1)==42 && second.Value(2)==65 && second.Sensors.Count==6,
+                "Fonti WMI per i soli sensori mancanti, dischi esclusi");
+            var multi=new ThermalFrame();
+            multi.Add(Thermal.Gpu,"GPU A","GPU Core","LHM",49);
+            multi.Add(Thermal.Gpu,"GPU B","GPU Core","LHM",64);
+            multi.Add(Thermal.Board,"SuperIO","System","LHM",36);
+            multi.Add(Thermal.Cpu,"CPU","CPU Package","LHM",50);
+            multi.Add(Thermal.Cpu,"CPU","CPU Core #1","LHM",62);
+            log.Push(multi);
+            Check(log.Snapshot().Value(2)==64 && log.Snapshot().Value(0)==50 && log.Snapshot().Value(1)==36,
+                "Più GPU, CPU Package prioritario e sensore System");
+            log.Push(new ThermalFrame());
+            Check(log.Snapshot().Sensors.All(s=>s.Current==null) && !log.Snapshot().Value(2).HasValue,
+                "Nessuna vecchia temperatura spacciata per una nuova lettura");
+            var again=new ThermalFrame();
+            again.Add(Thermal.Gpu,"GPU B","GPU Core","LHM",54);
+            log.Push(again);
+            var x=log.Snapshot().Primary(Thermal.Gpu);
+            Check(x.Count==2 && x.Mean==59 && x.Min==54 && x.Max==64,"Minimo, media e massimo ignorano le letture assenti");
+            log.Clear();
+            Check(log.Snapshot().Frames==0 && log.Snapshot().Sensors.Count==0,"Azzeramento delle statistiche indipendente dai rapporti");
+            for(int i=0;i<65;i++)
+            {
+                var demoFrame=new ThermalFrame();
+                demoFrame.Add(Thermal.Cpu,"CPU dimostrativa","CPU Package","LibreHardwareMonitor",52+7*Math.Sin(i/5.0)+2*Math.Cos(i/1.3));
+                demoFrame.Add(Thermal.Board,"Scheda dimostrativa","System","LibreHardwareMonitor",36+2*Math.Sin(i/10.0));
+                demoFrame.Add(Thermal.Gpu,"GPU dimostrativa","GPU Core","LibreHardwareMonitor",62+9*Math.Cos(i/8.0)+3*Math.Sin(i/2.0));
+                demoFrame.Add(Thermal.Gpu,"GPU dimostrativa","GPU Hot Spot","LibreHardwareMonitor",75+6*Math.Cos(i/8.0));
+                log.Push(demoFrame);
+            }
+            var preview=log.Snapshot();
+            for(int i=0;i<preview.Trend.Count;i++) preview.Trend[i].At=new DateTimeOffset(2026,1,2,10,10,0,TimeSpan.FromHours(1)).AddSeconds(i*2).ToString("o");
+            preview.At=preview.Trend.Last().At;
+            Check(preview.Trend.Count==60 && preview.Sensors.All(z=>z.Count==65),"Grafico limitato e statistiche su tutta la sessione");
+            Snapshot(demo,"temperature",null,preview);
+            report.Temperatures=preview;
+            report.Id=Guid.NewGuid().ToString("N");
+            report.Started="2026-01-02T10:35:00+01:00";
+            preview.Sensors[0].Device="Esempio <sensore>";
+            demo.Save(report,null);
+            var restored=demo.History(1).Single();
+            Check(restored.Temperatures.Frames==65 && restored.Temperatures.Sensors.Count==4 &&
+                File.ReadAllText(demo.HtmlPath(report)).Contains("Esempio &lt;sensore&gt;"),"Temperature e nomi dei dispositivi in HTML e JSON");
+            Check(demo.History(2).Last().Temperatures==null,"Compatibilità con i rapporti privi di temperature");
+            report.Temperatures=null;
+        }
         [STAThread]
         public static int Main(string[] args)
         {
+            SensorResources.Register();
             Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("it-IT");
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
@@ -287,6 +367,7 @@ namespace ScopriEX
                 r.Processes[0].Peak=81;
                 demo.Save(r,null);
                 Snapshot(demo,"risultati",r);
+                VerifyTemperatures(demo,r);
                 VerifyControls(j);
                 Console.WriteLine(count+" verifiche superate");
                 return 0;
