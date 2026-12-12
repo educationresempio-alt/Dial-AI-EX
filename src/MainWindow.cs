@@ -21,7 +21,9 @@ namespace DialEX
         readonly DialButton[] tabs=new DialButton[4], times=new DialButton[4];
         readonly int[] lengths={10,30,60,120};
         readonly ToolTip tip=new ToolTip { AutoPopDelay=10000 };
-        readonly SwitchBox otherOnly=new SwitchBox();
+        DialButton inspect,categoryFilter,reviewOnly;
+        const string AllCategories="Tutte le categorie";
+        string selectedFilter=AllCategories;
         readonly DialInput note=new DialInput(), searchLog=new DialInput(), searchHistory=new DialInput();
         readonly PanelEx[] cards=new PanelEx[4];
         readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
@@ -200,10 +202,19 @@ namespace DialEX
                 Safe(delegate { if(current!=null) Open(journal.HtmlPath(current)); });
             });
             context=LabelOn(processesBox,"Processi",12,Ink,true);
-            otherOnly.Text="Solo altri processi"; otherOnly.ForeColor=Ink;otherOnly.Font=Face(9.5f);
-            otherOnly.CheckedChanged+=delegate { ShowProcesses(); };
-            processesBox.Controls.Add(otherOnly);
-            processes=Grid(processesBox,"Processo|27","Origine|24","Istanze max|13","CPU media|23","Picco|13");
+            reviewOnly=ButtonOn(processesBox,"Da verificare",ActionStyle.Review,"alert",delegate
+            {
+                SetProcessFilter(selectedFilter==ProcessCategory.Review?AllCategories:ProcessCategory.Review);
+            });
+            reviewOnly.AccessibleName="Mostra solo i processi da verificare";
+            tip.SetToolTip(reviewOnly,"Una verifica consigliata non indica un’infezione. Premi per filtrare.");
+            categoryFilter=ButtonOn(processesBox,AllCategories,ActionStyle.Normal,"down",delegate {ChooseCategory();});
+            categoryFilter.AccessibleName="Filtra processi per categoria o origine";
+            inspect=ButtonOn(processesBox,"Dettagli",ActionStyle.Normal,"info",delegate {Safe(ShowEvidence);});
+            tip.SetToolTip(inspect,"Controlla la firma del file, la posizione e il motivo della classificazione.");
+            inspect.Enabled=false;
+            processes=Grid(processesBox,"Processo|23","Categoria|21","Editore / origine|21","CPU media|17","Picco|9","Istanze|9");
+            processes.CellDoubleClick+=delegate(object o,DataGridViewCellEventArgs e){if(e.RowIndex>=0)Safe(ShowEvidence);};
             manage=ButtonOn(processesBox,"Termina processo…",ActionStyle.Outline,"off",delegate { Safe(ManageProcess); });
             manage.Enabled=false;
             processes.SelectionChanged+=delegate {UpdateManage();};
@@ -251,7 +262,7 @@ namespace DialEX
             historyTitle=LabelOn(historyBox,"Scansioni",12,Ink,true);
             historyCount=LabelOn(historyBox,"",9.5f,Muted);
             historySearch=Field(historyBox,searchHistory,"Cerca per data o risultato",true);
-            history=Grid(historyBox,"Data e ora|23","Durata|11","CPU media|21","Altri|11","Risultato|34");
+            history=Grid(historyBox,"Data e ora|23","Durata|11","CPU media|21","Senza agenti|16","Risultato|29");
             history.Columns[4].DefaultCellStyle.WrapMode=DataGridViewTriState.True;
             history.AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.AllCellsExceptHeaders;
             history.CellDoubleClick+=delegate(object sender,DataGridViewCellEventArgs e) {if(e.RowIndex>=0) ViewSelected();};
@@ -304,11 +315,19 @@ namespace DialEX
             Place(openReport,16,chartH-48,164,34);
             int startY=y+chartH+spacing, remain=height-startY-(height<545?0:30);
             Place(processesBox,0,startY,width,remain);
-            Place(context,16,9,width-420,38);
-            Place(otherOnly,width-391,9,180,38);
+            bool compact=width<840;
+            Place(context,16,9,compact?128:151,38);
+            Place(reviewOnly,compact?139:161,10,Math.Min(158,width-(compact?662:684)),35);
+            Place(categoryFilter,width-514,10,189,35);
+            Place(inspect,width-315,10,103,35);
             Place(manage,width-202,10,186,35);
-            processes.Columns[2].HeaderText=width<890?"Istanze":"Istanze max";
-            processes.Columns[2].ToolTipText="Numero massimo di istanze simultanee";
+            processes.Columns[5].ToolTipText="Numero massimo di istanze simultanee";
+            processes.Columns[5].MinimumWidth=S(75);
+            processes.Columns[4].MinimumWidth=S(62);
+            processes.Columns[1].MinimumWidth=S(137);
+            processes.ColumnHeadersDefaultCellStyle.Padding=new Padding(S(compact?5:10),0,0,0);
+            processes.DefaultCellStyle.Padding=new Padding(S(compact?5:10),S(7),S(3),S(7));
+            ReviewCount(width);
             Place(processes,10,54,width-20,remain-65);
             Place(compare,0,height-27,width,height<545?0:27);
 
@@ -468,19 +487,32 @@ namespace DialEX
             int index=saved.FindIndex(v=>v.Id==r.Id);
             compare.Text=r.Compare(index>=0 && index+1<saved.Count?saved[index+1]:null);
             tip.SetToolTip(compare,compare.Text);
+            selectedFilter=AllCategories;
             ShowProcesses();
         }
         void ShowProcesses()
         {
-            processes.Rows.Clear();
             if(current==null)return;
-            foreach(var p in current.Processes.Where(t=>!otherOnly.Checked || t.Group==App.Other))
+            processes.SuspendLayout();
+            try
             {
-                int row=processes.Rows.Add(p.Name,p.Group,p.MaxCount,App.Pc(p.Mean),App.Pc(p.Peak));
-                processes.Rows[row].Tag=p;
+                processes.Rows.Clear();
+                foreach(var p in current.Processes.Where(t=>MatchesProcess(t,selectedFilter)))
+                {
+                    string origin=p.Group==App.Other ? (string.IsNullOrEmpty(p.Publisher)?"—":p.Publisher) : p.Group;
+                    int index=processes.Rows.Add(p.Name,p.Category??ProcessCategory.Legacy,origin,App.Pc(p.Mean),App.Pc(p.Peak),p.MaxCount);
+                    var row=processes.Rows[index];
+                    row.Tag=p;
+                    row.Cells[1].ToolTipText=p.Reason;
+                    row.Cells[2].ToolTipText=p.Group+" · "+(string.IsNullOrEmpty(p.Publisher)?"Editore non disponibile":p.Publisher);
+                    row.Cells[0].ToolTipText=p.Name+" · "+(p.Location??ProcessCategory.Missing);
+                }
+                context.Text="Processi   ·   "+processes.RowCount;
+                categoryFilter.Text=selectedFilter;
+                ReviewCount((int)(processesBox.Width/scale));
+                processes.ClearSelection();UpdateManage();
             }
-            context.Text="Processi   ·   "+processes.RowCount;
-            processes.ClearSelection();UpdateManage();
+            finally { processes.ResumeLayout(); }
         }
         void Progress(int value,string message)
         {
@@ -518,7 +550,7 @@ namespace DialEX
                 ShowFresh(report);
                 if (monitoring) SelectPage(3);
                 Progress(100, report.Warnings.Count > 0 ? "Scansione completata con avvisi. Consulta il rapporto HTML." :
-                    "Seleziona una riga e scegli «Termina processo…» per controllare le singole istanze.");
+                    "Seleziona un processo e scegli «Dettagli» per controllare firma, posizione e motivo della categoria.");
             }
             catch (OperationCanceledException) { Progress(0,"Scansione annullata. I risultati precedenti sono conservati."); }
             catch (Exception ex) { Progress(0, "Scansione incompleta. " + ex.Message); ShowError(ex); }

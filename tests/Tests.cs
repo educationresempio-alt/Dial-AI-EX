@@ -42,7 +42,7 @@ namespace DialEX
             var analyzer = new Analyzer(r,6);
             analyzer.Add(a,b); analyzer.Finish();
             Check(r.Cpu==97.5 && r.Direct==5 && r.Child==72.5 && r.Diagnostic==2.5,"CPU e processi discendenti nati durante la scansione");
-            Check(r.Other==17.5 && r.Unknown==0,"Altri processi e capacità complessiva");
+            Check(r.Other==17.5 && r.Unknown==0,"CPU senza agenti e capacità complessiva");
             Check(r.Processes.Count(t=>t.Name=="blender")==2 && r.Processes[0].MaxCount==2,"Stesso nome con origini diverse e più istanze");
             Check(r.Processes.Single(t=>t.Name=="MsMpEng").Mean==10,"Riuso di un identificativo processo");
             Check(r.Disk==10 && r.Drives.Single().LatencyMs==1,"Attività e latenza disco");
@@ -50,6 +50,97 @@ namespace DialEX
             b.Procs[1].Born=b.Time;
             Check(Analyzer.Group(b.Procs[3],b.Procs,6)==App.Other,"Esclusione di un genitore più recente del processo figlio");
             return r;
+        }
+
+        static Work Classify(string name,string path,string verdict,string publisher="",bool microsoft=false)
+        {
+            var work=new Work {Name=name,Group=App.Other,ImagePath=path};
+            ProcessCategory.ClassifyOne(work,new SignatureResult {Status=verdict,FinalPath=path,Publisher=publisher,MicrosoftRoot=microsoft});
+            return work;
+        }
+        static void VerifyCategories()
+        {
+            string win=Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+            string os=Path.Combine(win,@"System32\svchost.exe");
+            const string vendor="Microsoft Windows";
+            const string outside=@"Q:\Example\svchost.exe";
+            Check(Classify("svchost",os,"Valid",vendor,true).Category==ProcessCategory.Windows,"Cartella di Windows e catena Microsoft verificate");
+            Check(Classify("svchost",win+@"-copy\svchost.exe","Valid",vendor,true).Category==ProcessCategory.Review,"Prefisso di cartella simile escluso");
+            Check(Classify("svchost",outside,"Valid",vendor,true).Category==ProcessCategory.Review,"Nome di sistema in posizione anomala");
+            Check(Classify("svchost",os,"Valid",vendor,false).Category==ProcessCategory.Review,"La sola denominazione dell’editore non basta per Windows");
+            Check(Classify("svchost",null,"Unknown").Category==ProcessCategory.Unavailable,"Un nome senza percorso non identifica Windows");
+            Check(Classify("suite",outside,"Valid",vendor,true).Category==ProcessCategory.Microsoft,"Programma Microsoft fuori dalla cartella Windows");
+            Check(Classify("editor",outside,"Valid","Example").Category==ProcessCategory.Signed,"Firma di un editore terzo");
+            Check(Classify("editor",outside,"Unsigned").Category==ProcessCategory.Review &&
+                Classify("editor",outside,"Invalid").Category==ProcessCategory.Review,"Firma assente e integrità non confermata");
+            Check(Classify("editor",outside,"Unknown","Example").Category==ProcessCategory.Unavailable &&
+                Classify("editor",outside,"Unknown","Example").Publisher=="","Editore non attribuito con firma incerta");
+            Check(Classify("setup",@"Q:\Temp\setup.exe","Valid","Example").Category==ProcessCategory.Review,"Posizione temporanea anche per un file firmato");
+            var pack=new Work {Name="host",PackageName="Pacchetto.Demo"};
+            ProcessCategory.ClassifyOne(pack,new SignatureResult {Status="Unsigned",FinalPath=@"Q:\Apps\host.exe"});
+            Check(pack.Category==ProcessCategory.Packaged && string.IsNullOrEmpty(pack.Publisher),"Identità del pacchetto distinta dalla firma individuale");
+            ProcessCategory.ClassifyOne(pack,new SignatureResult {Status="Invalid",FinalPath=@"Q:\Apps\host.exe"});
+            Check(pack.Category==ProcessCategory.Review,"Un pacchetto non nasconde gli errori di integrità");
+            var service=new Work {Name="service",IsService=true};
+            ProcessCategory.ClassifyOne(service,null);
+            Check(service.Category==ProcessCategory.Service && string.IsNullOrEmpty(service.Publisher),"Servizi registrati separati dai file verificati");
+            var legacy=new Work {Name="demo",Group="Altri processi"};
+            ProcessCategory.NormalizeHistory(legacy);
+            Check(legacy.Group==App.Other && legacy.Category==ProcessCategory.Legacy,"Cronologia senza firme distinta dalle verifiche correnti");
+            var a=new Sample {Time=100000000};
+            var b=new Sample {Time=110000000};
+            Put(b,11,0,"host",100000001,4000000);
+            Put(b,12,0,"host",100000002,3000000);
+            Put(b,13,0,"idleApp",100000003,0);
+            Put(b,14,0,"codex",100000004,1000000);
+            Put(b,15,14,"host",100000005,1000000);
+            var report=new Report {Logical=1};
+            var engine=new Analyzer(report,99,p=>p.Id==12?@"Q:\Example\B\host.exe":@"Q:\Example\A\"+p.Name+".exe");
+            engine.Add(a,b);engine.Finish();
+            int reads=0;
+            ProcessCategory.Classify(report.Processes,delegate(string file)
+            {
+                ++reads;
+                return new SignatureResult {Status=file.Contains(@"\B\")?"Unsigned":"Valid",Publisher="Firma <test>",FinalPath=file};
+            },CancellationToken.None);
+            Check(reads==4 && report.Processes.Count==5,"Eseguibile verificato una volta per scansione, anche fra origini diverse");
+            Check(report.Processes.Count(p=>p.Name=="host" && p.Group==App.Other)==2 &&
+                report.Processes.Single(p=>p.Category==ProcessCategory.Review).Live.Single().Id==12,"Stesso nome in due cartelle, identità separate");
+            Check(report.Other==70 && report.Child==10 && report.Direct==10 && report.Processes.Single(p=>p.Name=="idleApp").Live.Count==0,
+                "Quote CPU indipendenti dalla categoria e righe inattive in sola lettura");
+            string html=Html.Render(report,null);
+            Check(html.Contains("Firma &lt;test&gt;") && html.Contains("Solo da verificare") && !html.Contains("Altri processi") &&
+                !html.Contains(@"Q:\Example"),"Rapporto categorizzato, filtro HTML ed escape dei dati");
+            var serialized=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(report);
+            Check(!serialized.Contains("ImagePath") && !serialized.Contains("VerifiedPath") && !serialized.Contains("Q:") &&
+                serialized.Contains("Category"),"Categorie salvate senza percorsi operativi");
+            bool stopped=false;
+            try { ProcessCategory.Classify(report.Processes,SignatureReader.Read,new CancellationToken(true)); }
+            catch(OperationCanceledException){stopped=true;}
+            Check(stopped,"Verifica delle firme annullabile");
+            Check(FileCheck.Interpret(-1,0)==FileCheck.NoProvider &&
+                FileCheck.Interpret(0,0).Contains("Nessuna minaccia") && FileCheck.Interpret(0,1).Contains("Nessuna minaccia"),
+                "Errore distinto dall’assenza di rilevazioni AMSI");
+            Check(FileCheck.Interpret(0,2).Contains("non conclusivo") && FileCheck.Interpret(0,16384).Contains("bloccato") &&
+                FileCheck.Interpret(0,32768).Contains("Minaccia rilevata"),"Risultati simulati del provider e blocco amministrativo");
+            var wrong=new Work {VerifiedPath=Application.ExecutablePath,FileId="altro"};
+            Check(FileCheck.Scan(wrong)==FileCheck.FileChanged,"Un file sostituito non è inviato al provider");
+            Check(SignatureReader.Read(@"\\example.invalid\test\demo.exe").Status=="Unknown","Percorso di rete escluso prima della lettura");
+        }
+        static void DemoCategories(Report report)
+        {
+            foreach(var p in report.Processes)
+            {
+                if(p.Name=="MsMpEng")p.Name="explorer";
+                if(p.Name=="Battle.net")p.Name="UtilityDemo";
+                bool os=p.Name=="explorer";
+                string publisher=os?"Microsoft Windows":p.Name=="blender"?"Blender Foundation":p.Name=="codex"?"OpenAI":"Microsoft Corporation";
+                string path=os?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe") :
+                    @"Q:\Esempio\"+p.Name+".exe";
+                ProcessCategory.ClassifyOne(p,new SignatureResult{
+                    Status=p.Name=="UtilityDemo" || p.IsSelf?"Unsigned":"Valid",
+                    Publisher=publisher,FinalPath=path,FileId="demo",MicrosoftRoot=os || p.Name=="pwsh"});
+            }
         }
 
         static void Timing()
@@ -136,8 +227,24 @@ namespace DialEX
                     controls.Single(o=>o.Text=="Analisi").PerformClick();
                     win.ClientSize=new Size(866,608);
                     Capture(win,"compact");
-                    var filter=Children<CheckBox>(win).Single(c=>c.Text=="Solo altri processi");
-                    filter.Checked=true;
+                    var review=Children<Button>(win).Single(c=>c.AccessibleName=="Mostra solo i processi da verificare");
+                    review.PerformClick();
+                    var reviews=Children<DataGridView>(win).Single(c=>c.Visible);
+                    Check(reviews.Rows.Count==1 && ((Work)reviews.Rows[0].Tag).Category==ProcessCategory.Review,"Filtro rapido delle verifiche");
+                    var candidate=(Work)reviews.Rows[0].Tag;
+                    using(var detail=win.EvidenceDialog(candidate,true))
+                    {
+                        detail.FormBorderStyle=FormBorderStyle.None;
+                        detail.StartPosition=FormStartPosition.Manual;
+                        detail.Location=new Point(-30000,-30000);detail.Opacity=0;
+                        detail.Show();Capture(detail,"verifica");
+                        Check(Children<Button>(detail).Single(c=>c.Text=="Mostra file").Enabled,"Dettagli del file della scansione corrente");
+                        detail.Close();
+                    }
+                    using(var old=win.EvidenceDialog(candidate,false))
+                        Check(!Children<Button>(old).Single(c=>c.Text=="Mostra file").Enabled &&
+                            !Children<Button>(old).Single(c=>c.Text=="Controlla con antivirus").Enabled,"Nessun percorso attivo dalla cronologia");
+                    win.SetProcessFilter(App.Other);
                     Check(Children<DataGridView>(win).Single(c=>c.Visible).Rows.Cast<DataGridViewRow>().All(
                         row=>((Work)row.Tag).Group==App.Other),"Filtro della tabella compatta per origine");
                 }
@@ -399,6 +506,7 @@ namespace DialEX
                 Snapshot(j,"inizio");
                 var r=Fixture();
                 Timing();
+                VerifyCategories();
                 r.Info.Add("<script>alert('test')</script>");
                 j.Save(r,null);
                 string html=File.ReadAllText(j.HtmlPath(r));
@@ -436,6 +544,7 @@ namespace DialEX
                 r.Processes[0].Mean+=r.Cpu-95;
                 r.Child+=r.Cpu-95;
                 r.Interpret();
+                DemoCategories(r);
                 demo.Save(r,null);
                 demo.Add("Nota","Confronto con il carico durante il rendering.",r.Id);
                 demo.Add("Intervento","Ridotto il numero di attività eseguite insieme.",r.Id);

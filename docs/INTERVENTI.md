@@ -72,3 +72,15 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Prove automatiche | Il test di chiusura ora attende che Windows identifichi entrambe le istanze temporanee. Superate 64 verifiche, incluse ricerca, filtro, protezioni e gestione delle due sole istanze di prova. |
 | Ripresa | Dopo un timeout isolato nel collaudo portatile, separate le sessioni di lettura. Una pausa breve sospende i campionamenti e lascia disponibile il lettore per quattro secondi. Verificati azzeramento e ripresa con pause brevi e lunghe. |
 | Installazione e ripristino | Provato l’aggiornamento MSI dalla versione 1.2.0. Verificati collegamento nel menu Start, identità dell’EXE, scansione, rapporti HTML e JSON. Rimossa l’installazione di prova e controllata l’integrità dei rapporti precedenti e delle voci del registro. |
+
+## 12 dicembre 2026 · Dial EX 2.1.0
+
+| Fase | Intervento e verifica |
+|---|---|
+| Raggruppamento | Separati origine e categoria del file. Distinti gli eseguibili omonimi con percorsi diversi, controllando PID e istante di avvio. Inclusi i gruppi nell’ultimo campione anche con CPU a zero. Conservati i conteggi della CPU senza agenti e i vincoli sulla gestione dei processi. |
+| Firme | Integrata la verifica locale delle firme incorporate e dei cataloghi di Windows. Individuati editore firmatario, radice Microsoft, cartella di sistema e situazioni da approfondire. Verifiche svolte dopo il campionamento CPU. |
+| Compatibilità | Distinti i servizi registrati con file illeggibili dagli eseguibili di Windows verificati. Dopo la prima prova sono state aggiunte le identità dei pacchetti per evitare di trattare un’app registrata senza firma individuale come un programma sconosciuto. La firma del pacchetto non viene verificata. |
+| Interfaccia | Aggiunte colonna Categoria, indicazione di editore o origine, conteggi, filtro rapido, dettagli, selezione del file in Esplora file e filtro HTML. I vecchi rapporti si aprono con l’indicazione Dati precedenti. Controllate le schermate normali e compatte con dati sintetici. |
+| Antivirus | Aggiunta richiesta facoltativa al provider AMSI su un singolo file dopo conferma. Controllati identificativo, orari e dimensione del file. Esito registrato localmente. Nessuna analisi AMSI automatica dei processi. |
+| Collaudo | Superate 91 verifiche automatiche. Eseguite verifiche separate su firme, cataloghi, registrazione dei pacchetti e file inaccessibili. Confermati un esito senza rilevazioni su un documento sintetico e il rifiuto dopo modifica. Provati i comandi di chiusura solo sulle due istanze create dai test. |
+| Distribuzione e ripristino | Verificati aggiornamento MSI dalla versione 2.0.0, identità dell’eseguibile installato e di quello portatile, scansione locale, riepilogo delle categorie, assenza di percorsi completi nei dati salvati e conservazione dell’archivio. Rimossa l’installazione di prova. |

@@ -14,6 +14,8 @@ namespace DialEX
     {
         readonly Report report;
         bool memoryOK = true, diskOK = true, queueOK = true;
+        readonly HashSet<int> serviceIds=new HashSet<int>();
+        long serviceSnapshot;
 
         public WindowsProbe(Report r) { report = r; }
 
@@ -41,6 +43,16 @@ namespace DialEX
 
         void Inventory()
         {
+            // Read only the service process IDs. Do not query command lines or arguments.
+            serviceSnapshot=DateTime.UtcNow.ToFileTimeUtc();
+            Optional("Servizi", delegate
+            {
+                Read("SELECT ProcessId FROM Win32_Service WHERE State='Running'", o =>
+                {
+                    int id=(int)Num(o,"ProcessId");
+                    if(id>4)serviceIds.Add(id);
+                },4);
+            });
             Optional("Sistema", delegate
             {
                 Read("SELECT Caption, TotalVisibleMemorySize, LastBootUpTime FROM Win32_OperatingSystem", o =>
@@ -210,7 +222,12 @@ namespace DialEX
             token.ThrowIfCancellationRequested();
             int own;
             using (var me = Process.GetCurrentProcess()) own = me.Id;
-            var analyzer = new Analyzer(report, own);
+            var analyzer = new Analyzer(report, own, delegate(Proc p)
+            {
+                // A PID reused after the service snapshot cannot inherit that classification.
+                p.Service=p.Born>0 && p.Born<=serviceSnapshot && serviceIds.Contains(p.Id);
+                return ProcessControl.ImagePath(p);
+            });
             var heat = new ThermalLog();
             using (ThermalFeed.Watch(heat))
             {
@@ -237,6 +254,9 @@ namespace DialEX
             step("Verificati GPU, voci di avvio ed eventi selezionati. Le letture mancanti compaiono fra gli avvisi.");
             if (report.Points.Count < 3) report.Warn("Pochi campioni. Per individuare carichi intermittenti usa almeno 30 secondi.");
             analyzer.Finish();
+            progress(93,"Verifica locale delle firme dei processi…");
+            ProcessCategory.Classify(report.Processes,SignatureReader.Read,token);
+            step(ProcessCategory.Summary(report.Processes));
             progress(97, "Salvataggio del rapporto locale");
         }
     }

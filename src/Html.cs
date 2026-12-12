@@ -44,6 +44,12 @@ article{break-inside:auto;overflow:auto}table{width:100%;border-collapse:collaps
 td,th{text-align:right;font-size:14px;border-bottom:1px solid var(--line);padding:11px 9px;vertical-align:middle}
 th{font-size:12px;color:var(--muted);background:var(--raised)}td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
 tr{break-inside:avoid}tbody tr:hover{background:var(--raised)}.bar{width:90px;background:var(--line);border-radius:4px}.bar i{display:block;height:6px;background:var(--accent);border-radius:4px}
+.categories{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.category{display:inline-block;background:var(--raised);border-radius:7px;padding:3px 8px;font-size:13px;font-weight:600;color:var(--muted)}
+.review .category,.category.review{color:var(--amber)}.system .category,.category.system{color:var(--blue)}.signed .category,.category.signed{color:var(--purple)}
+.processes :is(th,td):nth-child(-n+3){text-align:left;overflow-wrap:anywhere;min-width:9em}.processes .sub{display:block;margin-top:3px}.processes .bar{margin:5px 0 0 auto}
+#review-only{accent-color:var(--accent);margin:0 6px 0 0}label[for=review-only]{display:inline-block;cursor:pointer;padding:9px 0;font-weight:600}
+@media screen{#review-only:checked~table tbody tr:not(.review){display:none}}
+@media print{#review-only,label[for=review-only]{display:none}.processes :is(th,td):nth-child(-n+3){min-width:0}.processes :is(.sub,.category){font-size:10px}}
 li{margin:7px 0}ul{padding-left:20px;margin-bottom:0}.warn{border-left:4px solid var(--amber)}
 @media(max-width:720px){body{padding:14px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{display:none}strong{font-size:22px}h1{font-size:24px}section,article,.cards section{padding:14px}}
 @media print{:root{color-scheme:light;--base:#fff;--panel:#fff;--line:#ccd2d8;--raised:#f0f3f5;--ink:#101215;--muted:#435064;--accent:#306522;--blue:#086184;--purple:#653690;--amber:#974907}
@@ -54,7 +60,7 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
             foreach (var a in r.Actions) s.Append("<p>" + E(a) + "</p>");
             s.Append("</section><div class='cards'>");
             s.Append(Card("CPU media", App.Pc(r.Cpu), "Picco " + App.Pc(r.Peak)));
-            s.Append(Card("Altri processi", App.Pc(r.Other), "CPU fuori dal gruppo agenti e da Dial EX"));
+            s.Append(Card("CPU senza agenti", App.Pc(r.Other), "Esclusi ChatGPT, Codex, i loro discendenti e Dial EX"));
             s.Append(Card("RAM disponibile", App.Gb(r.Free), "Minimo su " + App.Gb(r.Memory)));
             s.Append(Card("Disco più attivo", App.Pc(r.Disk), r.Drives.Count == 0 ? "Nessun dato" : "Media · disco " + r.Drives.First().Name));
             s.Append("</div><section><div class='row'><h2>Carico della CPU</h2><span>" + r.Points.Count + " intervalli · arancio da 85%</span></div><div class='plot'>");
@@ -67,7 +73,7 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
             }
             s.Append("</div><div class='row'><span>0 s</span><span>" + r.Seconds.ToString("0.#") + " s</span></div>");
             s.Append("<p>App ChatGPT e Codex <b>" + App.Pc(r.Direct) + "</b> · Processi discendenti <b>" + App.Pc(r.Child) +
-                "</b> · Altri <b>" + App.Pc(r.Other) + "</b> · Dial EX <b>" + App.Pc(r.Diagnostic) + "</b> · Non attribuita <b>" + App.Pc(r.Unknown) + "</b></p>");
+                "</b> · CPU senza agenti <b>" + App.Pc(r.Other) + "</b> · Dial EX <b>" + App.Pc(r.Diagnostic) + "</b> · Non attribuita <b>" + App.Pc(r.Unknown) + "</b></p>");
             s.Append("<p class='sub'>Il gruppo dipende dai processi ancora visibili. Le percentuali sono riferite alla capacità totale. Arrotondamenti e letture non simultanee possono produrre piccoli scarti.</p></section>");
             if (r.Temperatures!=null) TemperatureTable(s,r.Temperatures);
             if (previous != null)
@@ -75,11 +81,7 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
                 s.Append("<section><h2>Confronto con la scansione precedente</h2><p>" + E(r.Compare(previous)) + "</p>");
                 s.Append("<p class='sub'>Confronta prove con lo stesso carico e durata simile. La differenza da sola non dimostra l’efficacia di un intervento.</p></section>");
             }
-            s.Append("<article><h2>Processi per uso medio della CPU</h2><table><thead><tr><th>Nome</th><th>Gruppo</th><th>Max istanze</th><th>Media</th><th></th><th>Picco</th></tr></thead><tbody>");
-            foreach (var p in r.Processes.Take(25))
-                s.Append("<tr><td>" + E(p.Name) + "</td><td>" + E(p.Group) + "</td><td>" + p.MaxCount + "</td><td>" + App.Pc(p.Mean) +
-                    "</td><td>" + Bar(p.Mean) + "</td><td>" + App.Pc(p.Peak) + "</td></tr>");
-            s.Append("</tbody></table><p class='sub'>Fino a 25 gruppi per nome e origine. Le istanze sono il massimo osservato contemporaneamente.</p></article>");
+            ProcessTable(s,r);
             if (r.Drives.Count > 0)
             {
                 s.Append("<section><h2>Dischi fisici</h2><table><tr><th>Disco</th><th>Attività media</th><th>Picco</th><th>Operazioni</th><th>Latenza media</th></tr>");
@@ -104,6 +106,54 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
             s.Append("<footer><span>Dial EX " + E(r.Version) + " · " + E(r.Id.Substring(0,8)) +
                 "</span><span>Rapporto locale · Nessuna impostazione modificata</span></footer></body></html>");
             return s.ToString();
+        }
+        static string Category(Work p)
+        {
+            return string.IsNullOrWhiteSpace(p.Category) ? ProcessCategory.Legacy : p.Category;
+        }
+        static string CategoryStyle(string category)
+        {
+            if (category == ProcessCategory.Review) return "review";
+            if (category == ProcessCategory.Windows) return "system";
+            if (category == ProcessCategory.Microsoft || category == ProcessCategory.Signed) return "signed";
+            return "";
+        }
+        static string Detail(string value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? "n.d." : E(value);
+        }
+        static void ProcessTable(StringBuilder s, Report r)
+        {
+            s.Append("<article class='processes'><h2>Processi per uso medio della CPU</h2>");
+            if (r.Processes.Count == 0)
+            {
+                s.Append("<p>Nessun processo registrato in questa scansione.</p></article>");
+                return;
+            }
+            var counts = r.Processes.GroupBy(Category).ToDictionary(g => g.Key, g => g.Count());
+            s.Append("<div class='categories'>");
+            foreach (var pair in counts.OrderByDescending(c => c.Key == ProcessCategory.Review).ThenByDescending(c => c.Value))
+                s.Append("<span class='category " + CategoryStyle(pair.Key) + "'>" + E(pair.Key) + " · " + pair.Value + "</span>");
+            s.Append("</div><p class='sub'>I conteggi si riferiscono alle righe della tabella. Il gruppo indica il rapporto con gli agenti. Le istanze indicano il massimo osservato contemporaneamente.</p>");
+            if (counts.ContainsKey(ProcessCategory.Legacy))
+                s.Append("<p class='sub'>Per le righe con dati precedenti avvia una nuova scansione per verificare l’origine.</p>");
+            s.Append("<p>La firma da sola non stabilisce se un file contiene malware. Per un programma che non riconosci, esegui una scansione del file con l’antivirus del PC.</p>");
+            int review;
+            if (counts.TryGetValue(ProcessCategory.Review, out review))
+                s.Append("<input type='checkbox' id='review-only' aria-controls='process-list'><label for='review-only'>Solo da verificare (" + review + ")</label>");
+            s.Append("<table id='process-list'><thead><tr><th>Processo e gruppo</th><th>Categoria e motivo</th><th>Firma ed editore</th><th>Istanze</th><th>CPU media</th><th>Picco</th></tr></thead><tbody>");
+            foreach (var p in r.Processes.OrderByDescending(p => p.Mean))
+            {
+                var category = Category(p);
+                var group = string.Equals(p.Group, "Altri processi", StringComparison.OrdinalIgnoreCase) ? App.Other : p.Group;
+                s.Append("<tr class='" + CategoryStyle(category) + "'><td>" + E(p.Name) + "<span class='sub'>" + Detail(group) + "</span></td>");
+                s.Append("<td><span class='category'>" + E(category) + "</span>");
+                if (!string.IsNullOrWhiteSpace(p.Reason)) s.Append("<span class='sub'>" + E(p.Reason) + "</span>");
+                if (!string.IsNullOrWhiteSpace(p.Location)) s.Append("<span class='sub'>Posizione · " + E(p.Location) + "</span>");
+                s.Append("</td><td>" + Detail(p.Signature) + "<span class='sub'>" + Detail(p.Publisher) + "</span></td><td>" + p.MaxCount +
+                    "</td><td>" + App.Pc(p.Mean) + Bar(p.Mean) + "</td><td>" + App.Pc(p.Peak) + "</td></tr>");
+            }
+            s.Append("</tbody></table></article>");
         }
         static void TemperatureTable(StringBuilder s,TemperatureReport log)
         {

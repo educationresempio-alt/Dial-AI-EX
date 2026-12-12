@@ -172,7 +172,7 @@ namespace DialEX
         }
     }
 
-    internal enum ActionStyle { Normal, Primary, Danger, Sidebar, Segment, Outline, Text }
+    internal enum ActionStyle { Normal, Primary, Danger, Sidebar, Segment, Outline, Text, Review }
     internal sealed class DialButton : Button
     {
         internal ActionStyle Kind;
@@ -201,6 +201,11 @@ namespace DialEX
             bool select=Kind==ActionStyle.Segment;
             if(Kind==ActionStyle.Primary) {fill=UI.Accent;fg=UI.Canvas;stroke=null;}
             if(Kind==ActionStyle.Danger) {fill=Color.FromArgb(190,66,60); fg=Color.White;stroke=null;}
+            if(Kind==ActionStyle.Review)
+            {
+                fill=UI.Tint(UI.Surface,UI.Amber,Active?21:8);fg=UI.Amber;
+                stroke=UI.Tint(UI.Surface,UI.Amber,Active?75:26);
+            }
             if(Kind==ActionStyle.Outline) {fill=UI.Tint(UI.Surface,UI.Red,6);fg=UI.Red;stroke=UI.Tint(UI.Surface,UI.Red,28);}
             if(side || select || Kind==ActionStyle.Text)
             {

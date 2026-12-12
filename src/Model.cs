@@ -8,8 +8,8 @@ namespace DialEX
     internal static class App
     {
         public const string Name = "Dial EX";
-        public const string Version = "2.0.0";
-        public const string Other = "Altri processi";
+        public const string Version = "2.1.0";
+        public const string Other = "Fuori dagli agenti";
         public const string Agents = "ChatGPT / Codex";
         public const string Child = "Avviati dagli agenti";
         public const string Self = Name;
@@ -32,10 +32,13 @@ namespace DialEX
 
     public sealed class Work
     {
-        public string Name, Group;
+        public string Name, Group, Category, Publisher, Signature, Location, Reason;
         public double Mean, Peak;
         public int MaxCount;
-        // Live identities never come from the JSON history or the HTML report.
+        // Never serialize local paths or operational identities. Only the coarse area is saved.
+        internal string ImagePath, VerifiedPath, FileId;
+        internal bool IsKernel, IsSelf, IsService, InFinalSample;
+        internal string PackageName;
         internal readonly List<Instance> Live = new List<Instance>();
     }
 
@@ -45,6 +48,7 @@ namespace DialEX
         internal readonly long Born;
         internal readonly string Name, Group, Scan;
         internal readonly bool FromAgent;
+        internal Work Row;
         internal double Mean, Last;
         internal bool Ended;
 
@@ -89,7 +93,7 @@ namespace DialEX
         public void Warn(string message) { if (!Warnings.Contains(message)) Warnings.Add(message); }
         public string Summary()
         {
-            return "CPU " + App.Pc(Cpu) + " · altri processi " + App.Pc(Other) +
+            return "CPU " + App.Pc(Cpu) + " · CPU senza agenti " + App.Pc(Other) +
                 " · RAM disponibile " + App.Gb(Free) + " · disco " + App.Pc(Disk);
         }
         public string Compare(Report previous)
@@ -98,7 +102,7 @@ namespace DialEX
             if (previous.Logical != Logical || previous.CpuName != CpuName)
                 return "Processore o capacità diversi. Le misure non sono direttamente confrontabili.";
             return "Rispetto al " + App.Local(previous.Started) + "  ·  CPU " + Change(Cpu, previous.Cpu)
-                + "  ·  altri processi " + Change(Other, previous.Other)
+                + "  ·  CPU senza agenti " + Change(Other, previous.Other)
                 + "  ·  disco " + Change(Disk, previous.Disk) + "  (punti percentuali)";
         }
         static string Change(double now, double before)
@@ -151,6 +155,8 @@ namespace DialEX
         public int Id, Parent;
         public string Name;
         public long Born, Ticks;
+        internal string PackageName;
+        internal bool Service;
     }
     internal sealed class DiskSample
     {
@@ -167,13 +173,17 @@ namespace DialEX
     internal sealed class Analyzer
     {
         readonly int self;
+        readonly Func<Proc,string> resolveImage;
         readonly Report r;
-        readonly Dictionary<string, Work> tasks = new Dictionary<string, Work>(StringComparer.OrdinalIgnoreCase);
+        readonly Dictionary<string, Work> tasks = new Dictionary<string, Work>(StringComparer.Ordinal);
         Dictionary<int, Instance> last = new Dictionary<int, Instance>();
         readonly Dictionary<string, Drive> drives = new Dictionary<string, Drive>();
         readonly Dictionary<string, double> diskTimes = new Dictionary<string, double>();
         double weightedCpu, queueTime, queueSum;
-        public Analyzer(Report report, int selfId) { r = report; self = selfId; }
+        public Analyzer(Report report, int selfId, Func<Proc,string> resolver=null)
+        {
+            r = report; self = selfId; resolveImage=resolver;
+        }
 
         public static string Group(Proc item, Dictionary<int, Proc> processes, int selfId)
         {
@@ -204,15 +214,29 @@ namespace DialEX
             r.Seconds += seconds;
             weightedCpu += cpu * seconds;
             r.Peak = Math.Max(cpu, r.Peak);
-            var active = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
-            var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var active = new Dictionary<string, double>(StringComparer.Ordinal);
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
             var live = new Dictionary<int, Instance>();
             foreach (Proc p in b.Procs.Values)
             {
                 if (p.Id <= 0) continue;
                 string group = Group(p, b.Procs, self);
-                string key = group + "|" + p.Name;
-                if (!tasks.ContainsKey(key)) tasks[key] = new Work { Name = p.Name, Group = group };
+                Instance instance;
+                bool same = last.TryGetValue(p.Id, out instance) && instance.Born == p.Born && instance.Name == p.Name;
+                // Reuse a path only for the same process lifetime. Never merge an unreadable
+                // image with a readable namesake, even if they have the same launcher.
+                string image = same ? instance.Row.ImagePath : resolveImage==null ? null : resolveImage(p);
+                string package=same?instance.Row.PackageName:p.PackageName;
+                bool service=same?instance.Row.IsService:p.Service;
+                bool kernel=p.Id==4 && string.Equals(p.Name,"System",StringComparison.OrdinalIgnoreCase);
+                bool own=p.Id==self;
+                string key=group+"|"+p.Name+"|"+(kernel?"K":own?"D":"P")+"|"+image+"|"+package+"|"+service;
+                Work row;
+                if(!tasks.TryGetValue(key,out row))
+                {
+                    row=new Work {Name=p.Name,Group=group,ImagePath=image,IsKernel=kernel,IsSelf=own,PackageName=package,IsService=service};
+                    tasks.Add(key,row);
+                }
                 if (!active.ContainsKey(key)) { active[key] = 0; counts[key] = 0; }
                 ++counts[key];
                 Proc old;
@@ -222,10 +246,8 @@ namespace DialEX
                 else if (p.Born >= a.Time && p.Born <= b.Time) ticks = p.Ticks;
                 double share = App.Bound(100.0 * Math.Max(0, ticks) / capacity);
                 active[key] += share;
-                Instance instance;
-                bool same = last.TryGetValue(p.Id, out instance) && instance.Born == p.Born && instance.Name == p.Name;
                 if (!same || instance.Group != group)
-                    instance = new Instance(p, group, r.Id, same && instance.FromAgent);
+                    instance = new Instance(p, group, r.Id, same && instance.FromAgent) { Row=row };
                 instance.Mean += share * seconds;
                 instance.Last = App.Round(share);
                 live[p.Id] = instance;
@@ -274,9 +296,10 @@ namespace DialEX
             r.Queue = queueTime > 0 ? App.Round(queueSum / queueTime) : -1;
             foreach (var item in last.Values)
             {
+                item.Row.InFinalSample=true;
                 if (item.Born <= 0 || item.Mean <= 0) continue;
                 item.Mean = App.Round(item.Mean / r.Seconds);
-                tasks[item.Group + "|" + item.Name].Live.Add(item);
+                item.Row.Live.Add(item);
             }
             foreach (var task in tasks.Values)
             {
@@ -291,7 +314,7 @@ namespace DialEX
             r.Unknown = App.Round(Math.Max(0, r.Cpu - r.Other - r.Direct - r.Child - r.Diagnostic));
             r.Other = App.Round(r.Other); r.Direct = App.Round(r.Direct);
             r.Child = App.Round(r.Child); r.Diagnostic = App.Round(r.Diagnostic);
-            r.Processes = tasks.Values.Where(w => w.Mean > 0).OrderByDescending(w => w.Mean).ThenBy(w => w.Name).ToList();
+            r.Processes = tasks.Values.Where(w => w.Mean > 0 || w.InFinalSample).OrderByDescending(w => w.Mean).ThenBy(w => w.Name).ToList();
             foreach (var disk in drives.Values)
             {
                 disk.Busy = App.Round(disk.Busy / diskTimes[disk.Name]);

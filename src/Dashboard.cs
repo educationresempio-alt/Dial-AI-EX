@@ -34,7 +34,7 @@ namespace DialEX
             var color=new[]{UI.Accent,UI.Cyan,UI.Lilac}[i];
             var symbol=new[]{"pulse","temp","notes"}[i];
             var name=new[]{"Analizza il carico","Controlla il calore","Tieni un registro"}[i];
-            var desc=new[]{"Confronta CPU, memoria e disco. Isola il carico degli altri processi.",
+            var desc=new[]{"Confronta CPU, memoria e disco. Controlla l’origine dei processi.",
                 "Segui le temperature di CPU, scheda madre e GPU in tempo reale.",
                 "Annota le modifiche e confronta i risultati nella cronologia."}[i];
             int x=S(18),y=c.Height<S(165)?S(13):S(22);
@@ -106,7 +106,7 @@ namespace DialEX
         {
             if(current==null)return;
             var m=current;
-            string[] names={"CPU media","Altri processi","RAM disponibile","Attività disco"};
+            string[] names={"CPU media","CPU senza agenti","RAM disponibile","Attività disco"};
             string[] hints={"Picco  "+App.Pc(m.Peak),"Senza agenti e Dial EX","Minimo su "+App.Gb(m.Memory),"Disco più occupato"};
             string[] icons={"cpu","apps","ram","disk"};
             Color color=new[]{UI.Accent,UI.Cyan,UI.Lilac,UI.Amber}[i];
@@ -227,7 +227,7 @@ namespace DialEX
             if(badge)
             {
                 Color color=grid==logGrid ? (value=="Intervento"?UI.Accent:value=="Nota"?UI.Lilac:UI.Cyan) :
-                    value==App.Other ? UI.Cyan : value==App.Agents ? UI.Lilac : value==App.Child ? UI.Amber : Muted;
+                    CategoryColor(value);
                 Font font=Face(r.Width<S(163)?8.5f:9,true);
                 int tag=Math.Min(r.Width-S(14),TextRenderer.MeasureText(g,value,font,new Size(1000,S(26)),TextFormatFlags.NoPadding).Width+S(18));
                 UI.Box(g,new RectangleF(x,y-S(12),tag,S(24)),S(7),UI.Tint(UI.Surface,color,11));

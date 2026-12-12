@@ -54,6 +54,29 @@ namespace DialEX
         [DllImport("kernel32.dll",SetLastError=true)]
         static extern bool TerminateProcess(SafeProcessHandle process,uint code);
 
+        // Read-only inventory. Do not request termination rights or elevate permissions.
+        internal static string ImagePath(Proc item)
+        {
+            if(item.Id<=4 || item.Born<=0)return null;
+            using(var h=OpenProcess(Query,false,item.Id))
+            {
+                long born,ended,kernel,user;
+                if(h.IsInvalid || !GetProcessTimes(h,out born,out ended,out kernel,out user) ||
+                    born!=item.Born || ended!=0)return null;
+                int length=32768;
+                var buffer=new StringBuilder(length);
+                if(!QueryFullProcessImageName(h,0,buffer,ref length))return null;
+                string path=buffer.ToString();
+                try
+                {
+                    if(!string.Equals(Path.GetFileNameWithoutExtension(path),item.Name,StringComparison.OrdinalIgnoreCase))return null;
+                    item.PackageName=PackageIdentity.NameFor(h,path);
+                    return path;
+                }
+                catch(ArgumentException) { return null; }
+            }
+        }
+
         static string Validate(Instance item, SafeProcessHandle h)
         {
             if (h.IsInvalid) return "Processo non più attivo o permessi insufficienti.";

@@ -2,11 +2,11 @@
 
 Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, distingue i processi avviati da ChatGPT e Codex e permette di chiudere una singola istanza dopo la conferma. Il registro conserva le prove e gli interventi.
 
-[Scarica la versione 2.0.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.0.0) · [Registro tecnico](docs/INTERVENTI.md)
+[Scarica la versione 2.1.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.1.0) · [Registro tecnico](docs/INTERVENTI.md)
 
 ![Schermata di analisi con dati simulati](docs/anteprima.png)
 
-*Esempio con dati simulati. I colori distinguono le risorse misurate. I quadranti indicano il carico della CPU, la quota degli altri processi, la RAM libera rispetto al totale e l’attività del disco.*
+*Esempio con dati simulati. I colori distinguono le risorse misurate. I quadranti indicano il carico della CPU, la quota senza agenti e senza Dial EX, la RAM libera rispetto al totale e l’attività del disco.*
 
 <details>
 <summary>Prima scansione e vista compatta</summary>
@@ -21,7 +21,7 @@ Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, d
 
 Dial EX è il nuovo nome di Scopri Rallentamento EX. L’installer aggiorna la versione precedente e sostituisce il collegamento nel menu Start. I vecchi rapporti HTML conservano la grafica originale. I nuovi rapporti usano il tema scuro e uno stile chiaro per la stampa.
 
-La versione 2.0.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 1.2.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
+La versione 2.1.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 2.0.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
 
 | File della release | Uso |
 |---|---|
@@ -52,10 +52,34 @@ Per la CPU hanno precedenza il sensore Package e la temperatura del die. Per la 
 ## Come verificare un rallentamento
 
 1. Apri **Analisi**, scegli 30 o 60 secondi e premi **Avvia scansione**. Continua a lavorare durante la misura.
-2. Osserva la CPU media e il picco, la RAM minima disponibile e l’attività media del disco più occupato. Passa il puntatore sul grafico per leggere il valore della CPU in un intervallo. **Solo altri processi** filtra la tabella e lascia visibile il carico complessivo nelle schede superiori.
+2. Osserva la CPU media e il picco, la RAM minima disponibile e l’attività media del disco più occupato. Passa il puntatore sul grafico per leggere il valore della CPU in un intervallo. Il filtro **Fuori dagli agenti** lascia visibile il carico complessivo nelle schede superiori.
 3. Apri **Rapporto HTML** per il grafico, i dischi, la memoria impegnata, le voci di avvio, la GPU e una selezione di eventi di sistema. Funziona anche senza connessione.
 4. In **Registro** annota l’osservazione, l’intervento eseguito o il ripristino. Puoi cercare per data, tipo o testo. L’app registra in automatico verifiche, avvisi, proposte ed esiti delle scansioni. Devi annotare tu le modifiche apportate fuori dall’app.
 5. Ripeti la stessa prova con una sola variabile diversa. **Cronologia** mostra le ultime 100 scansioni. Cerca per data o risultato e scegli **Mostra analisi**. Il confronto con la precedente indica la variazione in punti percentuali.
+
+## Come controllare un processo
+
+Avvia una nuova scansione e seleziona **Da verificare**. Apri **Dettagli** per leggere il motivo, la firma digitale, il nome dell’editore e la posizione. Il menu **Tutte le categorie** permette anche di isolare i processi avviati dagli agenti o esterni a quel gruppo. Il filtro del rapporto HTML funziona offline.
+
+![Dettagli di un eseguibile dimostrativo](docs/verifica.png)
+
+| Categoria | Cosa ha rilevato Dial EX |
+|---|---|
+| Windows | Percorso nella cartella Windows e firma Microsoft verificata con controllo della radice, oppure il processo System riservato al kernel. |
+| Microsoft | Firma e radice Microsoft confermate per un file fuori dalla cartella Windows. |
+| App firmata | Windows ha verificato la firma e identificato l’editore. |
+| App in pacchetto | L’eseguibile senza firma individuale si trova nella cartella del pacchetto registrato per il processo. Dial EX non verifica la firma del pacchetto. |
+| Servizio | Il processo era associato a un servizio in esecuzione. Il file non era accessibile per la verifica. Anche i programmi di terze parti possono registrare servizi. |
+| Da verificare | Firma assente, errore di integrità, cartella temporanea o nome di sistema in un contesto insolito. Anche programmi legittimi possono rientrare in questa categoria. |
+| Non verificabile | Percorso, firma o editore non confermabili con i dati disponibili. Può trattarsi di un processo protetto o già terminato. |
+| Dial EX | L’istanza del programma che esegue la diagnosi. |
+| Dati precedenti | La scansione salvata non contiene informazioni sulla firma. Per ottenerle serve una nuova scansione. |
+
+La categoria descrive le prove disponibili sul file al momento della scansione. **Un file senza firma non dimostra un’infezione e una firma valida non esclude un malware.** La verifica locale usa [WinVerifyTrust](https://learn.microsoft.com/en-us/windows/win32/api/wintrust/nf-wintrust-winverifytrust), le firme incorporate e i cataloghi presenti sul PC. Il programma non richiede verifiche di revoca online. La classificazione riguarda il file su disco e lascia inalterate le protezioni sulla chiusura dei processi.
+
+**Controlla con antivirus** richiede conferma per un solo file locale della scansione corrente, fino a 64 MiB. Dial EX ricontrolla l’identità e i metadati del file prima di passarne il contenuto al [provider antimalware AMSI di Windows](https://learn.microsoft.com/en-us/windows/win32/api/amsi/nf-amsi-amsiscanbuffer). Registra nome ed esito nel registro locale. Il controllo può risultare indisponibile o non conclusivo. Per approfondire, usa **Mostra file** e avvia l’analisi dal menu del tasto destro, come illustrato nella [guida Microsoft](https://support.microsoft.com/it-it/windows/experience/scan-an-item-with-windows-security). La scansione delle prestazioni non avvia il controllo AMSI.
+
+Vengono elencati anche i processi presenti nell’ultimo campione con CPU media arrotondata a zero. La tabella distingue file con lo stesso nome quando i percorsi rilevati sono diversi. I conteggi indicano gruppi di processi. Un processo molto breve può sfuggire alla misura.
 
 ## Come chiudere un processo
 
@@ -80,7 +104,7 @@ La gestione è disponibile solo per le istanze con attività CPU misurata ancora
 
 **Cartella dati** apre l’archivio in uso. Per le nuove installazioni si trova in `%LOCALAPPDATA%\Dial EX`. Se il nuovo archivio è ancora vuoto, l’app riutilizza i dati di `%LOCALAPPDATA%\Scopri Rallentamento EX` senza spostarli. L’app salva `registro.jsonl` e i rapporti HTML e JSON nella sottocartella `Rapporti`. Il registro mostra in ordine inverso le ultime 300 voci e conserva le precedenti nel file. La disinstallazione da **Impostazioni → App** mantiene queste informazioni.
 
-I rapporti contengono nomi di programmi, metriche, modelli hardware, lettere dei volumi e riepiloghi di eventi. Solo il registro locale degli interventi riporta anche PID e orario di avvio per identificare l'istanza scelta. Le note sono testo libero. Evita di inserire password o altri segreti. L’app non invia dati in rete. Rivedi sempre i file prima di condividerli.
+I rapporti contengono nomi di programmi, metriche, modelli hardware, lettere dei volumi e riepiloghi di eventi. Solo il registro locale degli interventi riporta anche PID e orario di avvio per identificare l'istanza scelta. Le note sono testo libero. Evita di inserire password o altri segreti. I controlli delle firme sono locali. I rapporti salvano categoria, motivo, tipo di cartella ed eventuale editore, senza il percorso completo dell’eseguibile. Il provider antivirus, quando lo attivi, può usare servizi cloud secondo le sue impostazioni. Rivedi sempre i file prima di condividerli.
 
 ## Uso da PowerShell
 

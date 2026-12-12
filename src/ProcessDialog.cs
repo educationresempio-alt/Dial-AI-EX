@@ -16,6 +16,7 @@ namespace DialEX
         }
         void UpdateManage()
         {
+            inspect.Enabled=processes.SelectedRows.Count==1 && processes.SelectedRows[0].Tag is Work;
             Work row = Chosen();
             bool canInspect = row != null && row.Live.Any(x => x.Scan == liveReport.Id && !x.Ended);
             manage.Enabled = canInspect;
@@ -25,7 +26,7 @@ namespace DialEX
             else if (!canInspect)
                 status.Text = "Nessuna istanza attiva con carico misurato alla fine di questa scansione.";
             else
-                status.Text = "Scegli «Termina processo…» per verificare le istanze di " + row.Name + ". Nessuna chiusura automatica.";
+                status.Text = "Scegli «Dettagli» per verificare " + row.Name + " o «Termina processo…» per gestire le singole istanze.";
         }
         void ManageProcess()
         {

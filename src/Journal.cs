@@ -74,7 +74,12 @@ namespace DialEX
                 {
                     var r = Json().Deserialize<Report>(File.ReadAllText(file, Utf8));
                     Guid check;
-                    if (r != null && r.Points != null && r.Points.Count > 0 && Guid.TryParseExact(r.Id, "N", out check)) list.Add(r);
+                    if (r != null && r.Points != null && r.Points.Count > 0 && Guid.TryParseExact(r.Id, "N", out check))
+                    {
+                        if(r.Processes==null) r.Processes=new List<Work>();
+                        foreach(var w in r.Processes)ProcessCategory.NormalizeHistory(w);
+                        list.Add(r);
+                    }
                 }
                 catch (ArgumentException) { }
                 catch (InvalidOperationException) { }
