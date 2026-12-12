@@ -8,7 +8,7 @@ namespace ScopriEX
     internal static class App
     {
         public const string Name = "Scopri Rallentamento EX";
-        public const string Version = "1.0.0";
+        public const string Version = "1.1.0";
         public const string Other = "Altri processi";
         public const string Agents = "ChatGPT / Codex";
         public const string Child = "Avviati dagli agenti";
@@ -35,6 +35,25 @@ namespace ScopriEX
         public string Name, Group;
         public double Mean, Peak;
         public int MaxCount;
+        // Live identities never come from the JSON history or the HTML report.
+        internal readonly List<Instance> Live = new List<Instance>();
+    }
+
+    internal sealed class Instance
+    {
+        internal readonly int Id;
+        internal readonly long Born;
+        internal readonly string Name, Group, Scan;
+        internal readonly bool FromAgent;
+        internal double Mean, Last;
+        internal bool Ended;
+
+        internal Instance(Proc p, string group, string scan, bool fromAgent)
+        {
+            Id = p.Id; Born = p.Born; Name = p.Name; Group = group; Scan = scan;
+            FromAgent = fromAgent || group == App.Agents || group == App.Child;
+        }
+        internal string Identity { get { return Name + " · PID " + Id + " · avvio " + DateTime.FromFileTime(Born).ToString("dd/MM HH:mm:ss"); } }
     }
 
     public sealed class Drive
@@ -149,6 +168,7 @@ namespace ScopriEX
         readonly int self;
         readonly Report r;
         readonly Dictionary<string, Work> tasks = new Dictionary<string, Work>(StringComparer.OrdinalIgnoreCase);
+        Dictionary<int, Instance> last = new Dictionary<int, Instance>();
         readonly Dictionary<string, Drive> drives = new Dictionary<string, Drive>();
         readonly Dictionary<string, double> diskTimes = new Dictionary<string, double>();
         double weightedCpu, queueTime, queueSum;
@@ -185,6 +205,7 @@ namespace ScopriEX
             r.Peak = Math.Max(cpu, r.Peak);
             var active = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
             var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var live = new Dictionary<int, Instance>();
             foreach (Proc p in b.Procs.Values)
             {
                 if (p.Id <= 0) continue;
@@ -198,8 +219,17 @@ namespace ScopriEX
                 if (a.Procs.TryGetValue(p.Id, out old) && p.Born == old.Born && p.Name == old.Name)
                     ticks = p.Ticks - old.Ticks;
                 else if (p.Born >= a.Time && p.Born <= b.Time) ticks = p.Ticks;
-                active[key] += 100 * Math.Max(0, ticks) / capacity;
+                double share = App.Bound(100.0 * Math.Max(0, ticks) / capacity);
+                active[key] += share;
+                Instance instance;
+                bool same = last.TryGetValue(p.Id, out instance) && instance.Born == p.Born && instance.Name == p.Name;
+                if (!same || instance.Group != group)
+                    instance = new Instance(p, group, r.Id, same && instance.FromAgent);
+                instance.Mean += share * seconds;
+                instance.Last = App.Round(share);
+                live[p.Id] = instance;
             }
+            last = live;
             foreach (var pair in active)
             {
                 Work w = tasks[pair.Key];
@@ -241,6 +271,12 @@ namespace ScopriEX
             r.Cpu = App.Round(weightedCpu / r.Seconds);
             r.Peak = App.Round(r.Peak);
             r.Queue = queueTime > 0 ? App.Round(queueSum / queueTime) : -1;
+            foreach (var item in last.Values)
+            {
+                if (item.Born <= 0 || item.Mean <= 0) continue;
+                item.Mean = App.Round(item.Mean / r.Seconds);
+                tasks[item.Group + "|" + item.Name].Live.Add(item);
+            }
             foreach (var task in tasks.Values)
             {
                 task.Mean /= r.Seconds;

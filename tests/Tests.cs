@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
@@ -67,7 +68,7 @@ namespace ScopriEX
             r.Memory=16; r.Free=0.8; r.Paging=false; r.Disk=96; r.Interpret();
             Check(r.Finding.Contains("memoria") && r.Finding.Contains("disco") && r.Actions.Count==3,"Pressione su memoria e disco");
         }
-        static void Snapshot(Journal j,string name)
+        static void Snapshot(Journal j,string name, Report fresh=null)
         {
             using (var win = new MainWindow(j))
             {
@@ -77,6 +78,13 @@ namespace ScopriEX
                 win.Location=new Point(-30000,-30000);
                 win.Opacity=0;
                 win.Show();
+                if(fresh != null)
+                {
+                    win.ShowFresh(fresh);
+                    var table = Children<DataGridView>(win).Single(c=>c.Visible);
+                    table.Rows[0].Selected = true;
+                    Check(Children<Button>(win).Single(b=>b.Text=="Termina processo…").Enabled,"Comando disponibile sulla riga della nuova scansione");
+                }
                 Application.DoEvents();
                 using (var bmp = new Bitmap(win.ClientSize.Width,win.ClientSize.Height))
                 {
@@ -92,12 +100,156 @@ namespace ScopriEX
             }
             Check(true,"Rendering e navigazione · " + name);
         }
+
+        // These short-lived instances of the test binary own no user data. They
+        // expire independently even if the assertions fail or the test runner exits.
+        sealed class DummyWindow : Form
+        {
+            readonly System.Windows.Forms.Timer expiry = new System.Windows.Forms.Timer { Interval=20000 };
+            protected override bool ShowWithoutActivation { get { return true; } }
+            protected override CreateParams CreateParams
+            {
+                get { var p=base.CreateParams; p.ExStyle=(p.ExStyle | 0x80) & ~0x40000; return p; }
+            }
+            public DummyWindow()
+            {
+                StartPosition=FormStartPosition.Manual;
+                Location=new Point(-30000,-30000);
+                Opacity=0;
+                Text="Scopri EX · processo temporaneo del test";
+                expiry.Tick += delegate { Close(); };
+                expiry.Start();
+            }
+            protected override void Dispose(bool disposing) { if(disposing) expiry.Dispose(); base.Dispose(disposing); }
+        }
+        static System.Collections.Generic.IEnumerable<T> Children<T>(Control root) where T:Control
+        {
+            foreach(Control child in root.Controls)
+            {
+                if(child is T) yield return (T)child;
+                foreach(var c in Children<T>(child)) yield return c;
+            }
+        }
+        static Proc Owned(Process p)
+        {
+            return new Proc { Id=p.Id, Name=p.ProcessName, Born=p.StartTime.ToUniversalTime().ToFileTimeUtc() };
+        }
+        static bool Ours(Process p, Instance item)
+        {
+            return !p.HasExited && item.Id==p.Id && item.Born==p.StartTime.ToUniversalTime().ToFileTimeUtc()
+                && item.Name==p.ProcessName && p.MainModule.FileName==Application.ExecutablePath;
+        }
+        static void VerifyControls(Journal j)
+        {
+            var fake = new Proc { Id=60001, Born=12345678, Name="blender" };
+            Check(ProcessControl.ExtraProtection(new Instance(fake,App.Other,"",false)),"Blender protetto anche senza genitore");
+            fake.Name="python";
+            Check(ProcessControl.ExtraProtection(new Instance(fake,App.Child,"",false)),"Lavori degli agenti protetti");
+            fake.Name="lsass";
+            Check(ProcessControl.Block(new Instance(fake,App.Other,"",false))!=null,"Processo di sistema non selezionabile");
+            fake.Name="RustDesk";
+            Check(ProcessControl.Block(new Instance(fake,App.Other,"",false))!=null,"Assistenza remota protetta");
+            using(var me=Process.GetCurrentProcess())
+                Check(ProcessControl.Block(new Instance(Owned(me),App.Other,"",false))!=null,"Impossibile terminare la diagnostica stessa");
+
+            using(var first=Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--temporary-worker") {UseShellExecute=false,CreateNoWindow=true}))
+            using(var second=Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--temporary-window") {UseShellExecute=false,CreateNoWindow=true}))
+            using(var win=new MainWindow(j))
+            {
+                win.ShowInTaskbar=false; win.StartPosition=FormStartPosition.Manual;
+                win.Location=new Point(-30000,-30000); win.Opacity=0; win.Show();
+                Application.DoEvents();
+                var manage=Children<Button>(win).Single(button=>button.Text=="Termina processo…");
+                var table=Children<DataGridView>(win).Single(c=>c.Visible);
+                table.Rows[0].Selected=true;
+                Check(!manage.Enabled,"Cronologia in sola lettura");
+                var ownA=Owned(first); var ownB=Owned(second);
+                var a=new Sample { Time=DateTime.UtcNow.ToFileTimeUtc(), Idle=10 };
+                var b=new Sample { Time=a.Time+10000000, Idle=10 };
+                Put(a,ownA.Id,0,ownA.Name,ownA.Born,0);
+                Put(a,ownB.Id,0,ownB.Name,ownB.Born,0);
+                Put(b,ownA.Id,0,ownA.Name,ownA.Born,7500000);
+                Put(b,ownB.Id,0,ownB.Name,ownB.Born,2500000);
+                var r=new Report { Logical=1 };
+                var analyzer=new Analyzer(r,0);
+                analyzer.Add(a,b); analyzer.Finish();
+                var row=r.Processes.Single();
+                var target=row.Live.Single(x=>x.Id==first.Id);
+                var sibling=row.Live.Single(x=>x.Id==second.Id);
+                Check(Ours(first,target) && Ours(second,sibling) && target.Mean==75 && sibling.Mean==25,
+                    "Due istanze create apposta, quote separate per PID");
+                bool asked=false;
+                Func<bool> never=delegate { asked=true; return false; };
+                var stale=new Instance(new Proc {Id=ownA.Id,Name=ownA.Name,Born=ownA.Born+1},App.Other,r.Id,false);
+                ProcessControl.Execute(j,stale,true,false,never);
+                Check(!asked && !first.HasExited && j.Recent(1).Single().Kind=="Bloccato","Un PID con orario diverso viene bloccato");
+                var guarded=new Instance(ownA,App.Child,r.Id,false);
+                ProcessControl.Execute(j,guarded,true,false,never);
+                Check(!asked && !first.HasExited && j.Recent(1).Single().Text.Contains("Protezione attiva"),"Nessuna azione su un discendente protetto");
+                bool hasWindow;
+                var reason=ProcessControl.Inspect(target,out hasWindow);
+                Check(reason==null && !hasWindow,"Identità e permessi del processo temporaneo · "+(reason??"verificati"));
+                ProcessControl.Execute(j,target,true,false,never);
+                Check(asked && !first.HasExited && j.Recent(1).Single().Kind=="Annullamento","Annullamento senza conseguenze");
+                win.ShowFresh(r);
+                table.Rows[0].Selected=true;
+                Check(manage.Enabled,"Riga attuale gestibile");
+                using(var dialog=new MainWindow.ProcessDialog(win,row))
+                {
+                    dialog.TestConfirmation=(item,hard)=>hard ? Ours(first,item) : Ours(second,item);
+                    dialog.StartPosition=FormStartPosition.Manual;
+                    dialog.Location=new Point(-30000,-30000);
+                    dialog.Opacity=0; dialog.Show(win); Application.DoEvents();
+                    var grid=Children<DataGridView>(dialog).Single();
+                    var force=Children<Button>(dialog).Single(o=>o.Text=="Termina processo");
+                    var graceful=Children<Button>(dialog).Single(o=>o.Text=="Chiedi chiusura");
+                    Check(grid.SelectedRows.Count==0 && !force.Enabled && !graceful.Enabled,"Nessuna scelta automatica tra più istanze");
+                    var targetRow=grid.Rows.Cast<DataGridViewRow>().Single(o=>ReferenceEquals(o.Tag,target));
+                    targetRow.Tag=guarded;
+                    targetRow.Selected=true;
+                    Application.DoEvents();
+                    var protection=Children<CheckBox>(dialog).Single();
+                    Check(protection.Visible && !protection.Checked && !force.Enabled && !graceful.Enabled,
+                        "Protezione aggiuntiva attiva all’apertura");
+                    protection.Checked=true;
+                    Check(force.Enabled && !first.HasExited,"L'autorizzazione da sola non termina il processo di prova");
+                    grid.ClearSelection();
+                    Check(!protection.Checked && !force.Enabled,"Autorizzazione azzerata al cambio di selezione");
+                    targetRow.Tag=target;
+                    grid.Rows.Cast<DataGridViewRow>().Single(o=>ReferenceEquals(o.Tag,target)).Selected=true;
+                    Application.DoEvents();
+                    Check(force.Enabled && !graceful.Enabled,"Processo temporaneo senza finestra");
+                    using (var bmp=new Bitmap(dialog.Width,dialog.Height))
+                    {
+                        dialog.DrawToBitmap(bmp,new Rectangle(0,0,bmp.Width,bmp.Height));
+                        bmp.Save(Path.Combine("build","scelta-test.png"),System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                    force.PerformClick();
+                    Check(first.WaitForExit(2500) && target.Ended && !second.HasExited && !force.Enabled,
+                        "Terminata solo la prima istanza temporanea dal pulsante dell'app");
+                    Check(j.Recent(2).First().Kind=="Intervento" && j.Recent(2).Last().Kind=="Richiesta" &&
+                        j.Recent(2).All(x=>x.Scan==r.Id),"Richiesta ed esito associati alla scansione");
+                    Check(SpinWait.SpinUntil(()=>{second.Refresh();return second.MainWindowHandle!=IntPtr.Zero;},3000),
+                        "Finestra del secondo processo di prova disponibile");
+                    grid.Rows.Cast<DataGridViewRow>().Single(o=>ReferenceEquals(o.Tag,sibling)).Selected=true;
+                    Application.DoEvents();
+                    Check(graceful.Enabled,"Richiesta di chiusura disponibile solo con finestra");
+                    graceful.PerformClick();
+                    Check(second.WaitForExit(2500) && sibling.Ended && second.ExitCode==0 && j.Recent(1)[0].Text.Contains("Chiusura verificata"),
+                        "Seconda istanza temporanea chiusa normalmente senza forzatura");
+                    dialog.Close();
+                }
+                win.Close();
+            }
+        }
         [STAThread]
-        public static int Main()
+        public static int Main(string[] args)
         {
             Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("it-IT");
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (args.Length==1 && args[0]=="--temporary-worker") { Thread.Sleep(20000); return 0; }
+            if (args.Length==1 && args[0]=="--temporary-window") { using (var window=new DummyWindow()) Application.Run(window); return 0; }
             try
             {
                 var j = new Journal(Path.GetFullPath(Path.Combine("build","test-" + Guid.NewGuid().ToString("N"))));
@@ -110,6 +262,8 @@ namespace ScopriEX
                 Check(html.Contains("&lt;script&gt;") && !html.Contains("<script>"),"Escape dei dati nel rapporto offline");
                 var previous=j.History(1).Single();
                 Check(previous.Id==r.Id && previous.Processes.Count==r.Processes.Count,"Salvataggio e rilettura JSON");
+                Check(previous.Processes.All(p=>p.Live.Count==0) && !File.ReadAllText(Directory.GetFiles(j.Reports,"*.json").Single()).Contains("\"Born\""),
+                    "Le identità attive non sono serializzate nei rapporti");
                 r.Id=Guid.NewGuid().ToString("N");
                 r.Started="2026-01-02T10:15:00+01:00";
                 r.Cpu=95;
@@ -126,12 +280,14 @@ namespace ScopriEX
                 try { j.Scan(10,new CancellationToken(true),delegate{}); } catch(OperationCanceledException) { }
                 Check(j.Recent(1)[0].Kind=="Annullamento" && j.History(3).Count==2,"Nessun rapporto parziale dopo l'annullamento");
                 var demo = new Journal(Path.GetFullPath(Path.Combine("build","demo-" + Guid.NewGuid().ToString("N"))));
+                r.Id=previous.Id;
                 r.Seconds=30;
                 r.Started="2026-01-02T10:15:00+01:00";
                 r.Peak=99.7;
                 r.Processes[0].Peak=81;
                 demo.Save(r,null);
-                Snapshot(demo,"risultati");
+                Snapshot(demo,"risultati",r);
+                VerifyControls(j);
                 Console.WriteLine(count+" verifiche superate");
                 return 0;
             }

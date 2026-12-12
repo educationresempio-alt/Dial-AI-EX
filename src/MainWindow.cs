@@ -11,7 +11,7 @@ using System.Windows.Forms;
 
 namespace ScopriEX
 {
-    internal sealed class MainWindow : Form
+    internal sealed partial class MainWindow : Form
     {
         static readonly Color Ink = Color.FromArgb(21, 43, 65), Muted = Color.FromArgb(77, 100, 122);
         static readonly Color Jade = Color.FromArgb(8, 118, 101), Mist = Color.FromArgb(241, 245, 248);
@@ -28,7 +28,7 @@ namespace ScopriEX
         readonly ComboBox duration = new ComboBox(), kind = new ComboBox();
         readonly TextBox note = new TextBox();
         readonly CheckBox otherOnly = new CheckBox();
-        Button start, openReport, addNote, showHistory, openFolder;
+        Button start, openReport, addNote, showHistory, openFolder, manage;
         Label status, resultTitle, resultText, compare, context, noteLink, emptyTitle, emptyText, title, caption;
         readonly Label[] numbers = new Label[3], stepNames = new Label[3], stepDetails = new Label[3];
         Panel resultBox, empty;
@@ -62,6 +62,12 @@ namespace ScopriEX
             var b = new Button { Text = text, Cursor = Cursors.Hand, FlatStyle = FlatStyle.Flat, BackColor = bg, ForeColor = fg,
                 UseVisualStyleBackColor = false, Font = Face(10,true) };
             b.FlatAppearance.BorderSize = 0;
+            b.EnabledChanged += delegate
+            {
+                b.BackColor = b.Enabled ? bg : Edge;
+                b.ForeColor = b.Enabled ? fg : Muted;
+                b.Cursor = b.Enabled ? Cursors.Hand : Cursors.Default;
+            };
             b.Click += click;
             parent.Controls.Add(b);
             return b;
@@ -141,7 +147,8 @@ namespace ScopriEX
             SelectPage(0);
             Display(saved.FirstOrDefault());
             LayoutAll();
-            status.Text = "Solo lettura   ·   Rapporti e registro salvati su questo PC";
+            status.Text = current == null ? "La scansione è in sola lettura. I dati restano su questo PC." :
+                "Rapporto salvato. Avvia una nuova scansione per gestire i processi attivi.";
         }
 
         void MakePages()
@@ -169,15 +176,19 @@ namespace ScopriEX
             otherOnly.CheckedChanged += delegate { ShowProcesses(); };
             a.Controls.Add(otherOnly);
             processes = Grid(a, "Processo|29","Origine|29","Istanze max|15","CPU media|14","Picco|13");
+            manage = ButtonOn(a,"Termina processo…",Color.FromArgb(153,51,43),White,delegate { Safe(ManageProcess); });
+            manage.Enabled = false;
+            processes.SelectionChanged += delegate { UpdateManage(); };
+            tip.SetToolTip(manage,"Scegli una singola istanza per chiedere la chiusura o terminarla con conferma.");
             compare = LabelOn(a,"",9,Muted);
             empty = new Panel { BackColor = White }; a.Controls.Add(empty);
             emptyTitle = LabelOn(empty,"Misura il PC mentre rallenta",19,Ink,true);
-            emptyText = LabelOn(empty,"I risultati rimangono sul computer. Nessun programma verrà chiuso.",10.5f,Muted);
+            emptyText = LabelOn(empty,"La scansione è in sola lettura. La chiusura di un processo richiede la tua conferma.",10.5f,Muted);
             string[] headings = {"Avvia la scansione", "Individua il carico", "Confronta prima e dopo"};
             string[] details = {
                 "Per iniziare scegli 30 secondi e continua a usare il PC come al solito.",
                 "Controlla CPU, memoria e dischi. Filtra la tabella per escludere ChatGPT, Codex e i loro processi.",
-                "Annota ogni intervento nel registro e ripeti la prova a parità di carico."
+                "Seleziona un processo per gestirlo. Ripeti la prova per confrontare i risultati."
             };
             for(int i=0;i<3;i++)
             {
@@ -240,8 +251,9 @@ namespace ScopriEX
             Place(resultBox,0,114,width,96);
             Place(resultTitle,15,7,width-194,29); Place(resultText,15,35,width-194,53);
             Place(openReport,width-163,27,146,42);
-            Place(context,0,216,width-200,32); Place(otherOnly,width-166,216,166,32);
-            Place(processes,0,253,width,height-288); Place(compare,0,height-32,width,32);
+            Place(context,0,217,width-368,34); Place(otherOnly,width-354,217,165,34);
+            Place(manage,width-184,216,184,36);
+            Place(processes,0,259,width,height-294); Place(compare,0,height-32,width,32);
             Place(empty,0,0,width,height); Place(emptyTitle,34,21,width-68,44); Place(emptyText,36,64,width-72,30);
             int gap = Math.Min(99, (height-116)/3);
             for(int i=0;i<3;i++)
@@ -292,8 +304,11 @@ namespace ScopriEX
         void ViewSelected()
         {
             if (history.CurrentRow == null) return;
-            Display(saved[history.CurrentRow.Index]);
+            var old = saved[history.CurrentRow.Index];
+            Display(liveReport != null && old.Id == liveReport.Id ? liveReport : old);
             SelectPage(0);
+            if (stop == null) status.Text = current == liveReport ? "Seleziona un processo per gestirlo." :
+                "Rapporto salvato. Avvia una nuova scansione per gestire i processi attivi.";
         }
         void Display(Report r)
         {
@@ -324,9 +339,11 @@ namespace ScopriEX
             foreach (var p in current.Processes.Where(t => !otherOnly.Checked || t.Group == App.Other))
             {
                 int row = processes.Rows.Add(p.Name, p.Group, p.MaxCount, App.Pc(p.Mean), App.Pc(p.Peak));
+                processes.Rows[row].Tag = p;
                 if (p.Mean >= 20) processes.Rows[row].Cells[3].Style.ForeColor = Amber;
             }
             processes.ClearSelection();
+            UpdateManage();
         }
 
         void Progress(int value, string message)
@@ -335,11 +352,20 @@ namespace ScopriEX
             fill.Width = (int)(rail.ClientSize.Width * value / 100d);
             status.Text = message;
         }
+        internal void ShowFresh(Report report)
+        {
+            liveReport = report;
+            Reload();
+            Display(report);
+            SelectPage(0);
+        }
         async void RunScan(object sender, EventArgs args)
         {
             if (stop != null) { stop.Cancel(); start.Enabled = false; status.Text = "Annullamento in corso…"; return; }
             int seconds = new int[] {10,30,60,120}[duration.SelectedIndex];
             stop = new CancellationTokenSource();
+            liveReport = null;
+            UpdateManage();
             var token = stop.Token;
             start.Text = "Annulla"; duration.Enabled = false;
             var progress = new Progress<Tuple<int,string>>(v => { if(stop != null) Progress(v.Item1,v.Item2); });
@@ -347,15 +373,16 @@ namespace ScopriEX
             try
             {
                 var report = await Task.Run(() => journal.Scan(seconds, token, (n, msg) => channel.Report(Tuple.Create(n,msg))));
-                Reload(); Display(report); SelectPage(0);
+                ShowFresh(report);
                 Progress(100, report.Warnings.Count > 0 ? "Scansione completata con avvisi. Consulta il rapporto HTML." :
-                    "Rapporto salvato su questo PC. Puoi annotare un intervento nella scheda Registro.");
+                    "Seleziona una riga e scegli «Termina processo…» per controllare le singole istanze.");
             }
             catch (OperationCanceledException) { Progress(0,"Scansione annullata. I risultati precedenti sono conservati."); }
             catch (Exception ex) { Progress(0, "Scansione incompleta. " + ex.Message); ShowError(ex); }
             finally
             {
                 stop.Dispose(); stop = null; duration.Enabled = true; start.Enabled = true; start.Text = "Avvia scansione";
+                UpdateManage();
                 if (selected == 1) Safe(RefreshLog);
                 if (closing) Close();
             }

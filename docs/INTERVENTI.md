@@ -35,4 +35,14 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Verifiche sul PC | Completati due cicli di installazione, verifica del file e del collegamento, scansione, disinstallazione e controllo della conservazione del registro. Verificata la versione portatile con nota e scansione di 30 secondi. Controllati il confronto e l'avviso per campioni insufficienti. |
 | Esito | Verificato il funzionamento su Windows 11 Pro x64. La diagnosi iniziale resta distinta da una correzione del carico, che richiede una prova controllata dopo un intervento. |
 
-Per una nuova versione annotare ogni operazione, l'esito, gli eventuali errori, la correzione e la verifica finale. Riportare nel registro locale le misure e le operazioni specifiche del computer.
+## 12 dicembre 2026 · Gestione dei processi nella versione 1.1.0
+
+| Fase | Intervento e verifica |
+|---|---|
+| Attribuzione | Verificata la corrispondenza fra data di avvio di Windows e dato del contatore. Conservate in memoria le istanze dell'ultimo campione con le rispettive quote della CPU. I rapporti ricaricati non autorizzano azioni. |
+| Selezione | Aggiunte la finestra con PID, avvio e percentuali per istanza e la scelta esplicita se più processi hanno lo stesso nome. |
+| Protezioni | Verificati nome, avvio, utente, sessione e stato critico. I componenti protetti restano bloccati. Per Blender e gli agenti serve un consenso aggiuntivo valido per la sola istanza selezionata. |
+| Intervento | Separate la chiusura normale e la terminazione forzata. La conferma è negativa per impostazione iniziale. La terminazione usa lo stesso handle di Windows verificato subito prima. Richieste, annullamenti ed esiti sono registrati sul PC. |
+| Collaudo | Corretto un identificativo simulato incoerente che lasciava disattivato il comando nella prova grafica. Evidenziati i comandi disabilitati. Superate 43 verifiche. La conferma simulata fa parte solo del programma di test. |
+| Isolamento | Utilizzate due istanze temporanee del programma di test per verificare la selezione, il rifiuto di un PID con data errata, l'annullamento, la terminazione di una sola istanza e la chiusura normale dell'altra. Nessun programma preesistente chiuso. |
+| Pacchetto | Provati l'aggiornamento MSI dalla versione 1.0.0 alla 1.1.0, l'identità fra eseguibile installato e portatile, la scansione in sola lettura e la rimozione dell'installazione di prova. Conservati registro e rapporti precedenti. |

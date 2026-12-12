@@ -20,7 +20,7 @@ try {
     & $cc @flags /target:winexe "/out:$exe" @sources
     if ($LASTEXITCODE) { throw 'Compilazione non riuscita.' }
     if ($Test) {
-        & $cc @flags /target:exe /main:ScopriEX.Tests /out:build\Tests.exe @sources tests\Tests.cs
+        & $cc @flags /target:exe /define:EX_TESTS /main:ScopriEX.Tests /out:build\Tests.exe @sources tests\Tests.cs
         if ($LASTEXITCODE) { throw 'Compilazione test non riuscita.' }
         & .\build\Tests.exe
         if ($LASTEXITCODE) { throw 'Test non superati.' }

@@ -1,8 +1,8 @@
 # Scopri Rallentamento EX
 
-Diagnostica locale delle prestazioni per Windows. Misura il carico mentre il PC rallenta, distingue i processi avviati da ChatGPT e Codex e conserva un registro per confrontare i risultati dopo un intervento.
+Diagnostica locale delle prestazioni per Windows. Misura il carico, distingue i processi avviati da ChatGPT e Codex e permette di chiudere una singola istanza dopo la conferma. Il registro conserva le prove e gli interventi.
 
-[Scarica la versione 1.0.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v1.0.0) · [Registro tecnico](docs/INTERVENTI.md)
+[Scarica la versione 1.1.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v1.1.0) · [Registro tecnico](docs/INTERVENTI.md)
 
 ![Schermata di analisi con dati simulati](docs/anteprima.png)
 
@@ -10,7 +10,7 @@ Diagnostica locale delle prestazioni per Windows. Misura il carico mentre il PC 
 
 ## Installazione
 
-La versione 1.0.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Il collaudo è stato eseguito su Windows 11 Pro x64.
+La versione 1.1.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 1.0.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
 
 | File della release | Uso |
 |---|---|
@@ -28,7 +28,17 @@ I pacchetti non hanno una firma digitale. Si può calcolare l’impronta con `Ge
 4. In **Registro** annota l’osservazione, l’intervento eseguito o il ripristino. Le verifiche, gli avvisi, le proposte e gli esiti delle scansioni vengono registrati automaticamente. Devi annotare tu le modifiche apportate fuori dall’app.
 5. Ripeti la stessa prova con una sola variabile diversa. **Cronologia** mostra le ultime 100 scansioni. Il confronto con la precedente indica la variazione in punti percentuali.
 
-L’applicazione legge i contatori di Windows su richiesta. Non termina processi, non cambia avvio, driver o memoria virtuale e non installa servizi o attività pianificate.
+## Come chiudere un processo
+
+1. Esegui una nuova scansione nell'app e seleziona la riga del programma. **Termina processo…** apre il dettaglio. La scansione da sola non chiude nulla.
+2. Scegli una singola istanza. Confronta il PID (identificativo del processo), l'ora di avvio, la CPU media e quella dell'ultimo intervallo. Le percentuali appartengono alla scansione. Se è passato del tempo, ripeti la misura.
+3. Salva il lavoro. Preferisci **Chiedi chiusura** quando il programma ha una finestra. Se compare una richiesta di salvataggio, rispondi nella finestra del programma. EX non passa automaticamente alla terminazione forzata.
+4. Se occorre interrompere il processo, scegli **Termina processo** e conferma dopo aver ricontrollato nome, PID e ora di avvio. **La terminazione forzata può far perdere il lavoro non salvato.** EX invia il comando solo all'istanza scelta. L'app interessata potrebbe a sua volta chiudere altre finestre o riavviare il processo.
+5. Controlla l'esito nel **Registro** e ripeti la scansione. Se la chiusura richiede tempo, la voce indica che la richiesta è stata inviata e l'uscita resta da verificare.
+
+Blender, ChatGPT, Codex e i processi riconosciuti come avviati dagli agenti richiedono un'autorizzazione aggiuntiva per la singola istanza. La selezione della casella da sola non interrompe nulla. L'autorizzazione si azzera quando cambi selezione.
+
+La gestione è disponibile solo per le istanze con attività CPU misurata ancora presenti nell'ultimo campione della scansione corrente. I rapporti ricaricati dal disco, inclusi quelli della versione precedente, restano in sola lettura. Prima dell'azione EX ricontrolla identità, utente e sessione. Blocca componenti di Windows, processi critici, RustDesk, EX e identità non verificabili. Non richiede elevazione. Se il programma è già uscito o l'identificativo è stato riutilizzato, ripeti la scansione.
 
 ## Come leggere i risultati
 
@@ -41,7 +51,7 @@ L’applicazione legge i contatori di Windows su richiesta. Non termina processi
 
 **Apri cartella locale** mostra `%LOCALAPPDATA%\Scopri Rallentamento EX`. L’app salva `registro.jsonl` e i rapporti HTML e JSON nella sottocartella `Rapporti`. Il registro mostra in ordine inverso le ultime 300 voci e conserva le precedenti nel file. La disinstallazione da **Impostazioni → App** mantiene queste informazioni.
 
-I rapporti contengono nomi di programmi, metriche, modelli hardware, lettere dei volumi e riepiloghi di eventi. Le note sono testo libero. Evita di inserire password o altri segreti. L’app non invia dati in rete. Rivedi sempre i file prima di condividerli.
+I rapporti contengono nomi di programmi, metriche, modelli hardware, lettere dei volumi e riepiloghi di eventi. Solo il registro locale degli interventi riporta anche PID e orario di avvio per identificare l'istanza scelta. Le note sono testo libero. Evita di inserire password o altri segreti. L’app non invia dati in rete. Rivedi sempre i file prima di condividerli.
 
 ## Uso da PowerShell
 
@@ -58,4 +68,4 @@ La durata da riga di comando va da 3 a 120 secondi. Il codice di uscita è 0 per
 
 Su Windows x64 servono PowerShell, il compilatore C# di .NET Framework 4.8 e, per l’MSI, il runtime .NET 8 o 9. Dalla radice del progetto esegui `.\Build.ps1 -Test`. L’output è in `dist`. Il primo build dell’MSI scarica WiX 5.0.2 da NuGet e controlla la sua impronta SHA-256. Per compilare e provare il solo eseguibile senza scaricare WiX usa `.\Build.ps1 -PortableOnly -Test`.
 
-I test usano dati simulati e cartelle isolate in `build`. Verificano calcoli, attribuzione, cancellazione, registro, confronto, generazione HTML e finestre. Per i test grafici serve una sessione desktop Windows.
+I test usano dati simulati e cartelle isolate in `build`. Il test dei comandi crea due copie temporanee del solo eseguibile di prova. Verifica che il primo pulsante di terminazione agisca su una sola copia e che l'altra riceva la richiesta di chiusura normale. I processi di prova si chiudono anche in caso di interruzione del collaudo. Per i test grafici serve una sessione desktop Windows.
