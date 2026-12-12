@@ -3,7 +3,7 @@ using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 
-namespace ScopriEX
+namespace DialEX
 {
     internal sealed partial class MainWindow
     {
@@ -56,16 +56,21 @@ namespace ScopriEX
                 main = owner;
                 Text = "Gestisci processo · " + App.Name;
                 Font = owner.Font;
-                BackColor = Mist;
+                BackColor = UI.Canvas;
+                UI.Dark(this);
                 AutoScaleMode = AutoScaleMode.None;
                 FormBorderStyle = FormBorderStyle.FixedDialog;
                 MinimizeBox = MaximizeBox = ShowInTaskbar = false;
                 StartPosition = FormStartPosition.CenterParent;
                 ClientSize = new Size(owner.S(752),owner.S(480));
-                var pane = new Panel { Dock = DockStyle.Fill };
+                var pane = new PanelEx { Dock = DockStyle.Fill };
                 Controls.Add(pane);
                 var title = owner.LabelOn(pane,row.Name,16,Ink,true);
-                owner.Place(title,22,12,710,38);
+                owner.Place(title,57,12,675,38);
+                pane.Paint+=delegate(object s,PaintEventArgs a)
+                {
+                    UI.Glyph(a.Graphics,"apps",owner.S(23),owner.S(19),owner.S(25),UI.Accent);
+                };
                 var origin = owner.LabelOn(pane,row.Group + "   ·   Scegli una sola istanza. Le percentuali si riferiscono alla scansione.",10,Muted);
                 owner.Place(origin,23,51,709,28);
                 list = owner.Grid(pane,"PID|15","Ora di avvio|31","CPU media|17","Ultimo intervallo|23","Stato|17");
@@ -80,18 +85,18 @@ namespace ScopriEX
                 }
                 state = owner.LabelOn(pane,"",10,Ink,true);
                 owner.Place(state,23,259,706,42);
-                unlock = new CheckBox { Text = "Autorizzo la chiusura di questa singola istanza di Blender o degli agenti.",
+                unlock = new SwitchBox { Text = "Autorizzo la chiusura di questa singola istanza di Blender o degli agenti.",
                     ForeColor = Amber, Cursor = Cursors.Hand, Visible = false };
                 owner.Place(unlock,23,302,710,29);
                 pane.Controls.Add(unlock);
                 var message = owner.LabelOn(pane,
                     "«Chiedi chiusura» permette all’app di chiedere il salvataggio. «Termina processo» interrompe subito l’istanza e può causare la perdita del lavoro non salvato.",10,Muted);
                 owner.Place(message,23,334,709,60);
-                done = owner.ButtonOn(pane,"Indietro",White,Ink,delegate { Close(); });
+                done = owner.ButtonOn(pane,"Indietro",ActionStyle.Normal,null,delegate { Close(); });
                 owner.Place(done,22,413,122,44);
-                closeApp = owner.ButtonOn(pane,"Chiedi chiusura",Jade,White,delegate { Request(false); });
+                closeApp = owner.ButtonOn(pane,"Chiedi chiusura",ActionStyle.Primary,null,delegate { Request(false); });
                 owner.Place(closeApp,336,413,183,44);
-                force = owner.ButtonOn(pane,"Termina processo",Color.FromArgb(153,51,43),White,delegate { Request(true); });
+                force = owner.ButtonOn(pane,"Termina processo",ActionStyle.Danger,"stop",delegate { Request(true); });
                 owner.Place(force,531,413,199,44);
                 CancelButton = done;
                 closeApp.Enabled = force.Enabled = false;

@@ -14,14 +14,15 @@ foreach ($size in $sizes) {
     $path.AddArc(83,83,43,43,0,90)
     $path.AddArc(2,83,43,43,90,90)
     $path.CloseFigure()
-    $brush = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(21,43,65))
+    $brush = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(22,25,29))
     $g.FillPath($brush, $path)
-    $pen = [Drawing.Pen]::new([Drawing.Color]::FromArgb(101,231,201), 10)
-    $pen.LineJoin = [Drawing.Drawing2D.LineJoin]::Round
+    $brush.Color = [Drawing.Color]::FromArgb(190,245,104)
+    $pen = [Drawing.Pen]::new($brush.Color,12)
     $pen.StartCap = $pen.EndCap = [Drawing.Drawing2D.LineCap]::Round
-    $g.DrawLines($pen,[Drawing.Point[]]@([Drawing.Point]::new(19,68), [Drawing.Point]::new(37,68),
-        [Drawing.Point]::new(50,33), [Drawing.Point]::new(69,96), [Drawing.Point]::new(84,53),
-        [Drawing.Point]::new(94,68), [Drawing.Point]::new(109,68)))
+    $g.DrawArc($pen,21,24,86,86,148,192)
+    $g.DrawArc($pen,21,24,86,86,9,23)
+    $g.FillPolygon($brush,[Drawing.Point[]]@([Drawing.Point]::new(56,60), [Drawing.Point]::new(100,33), [Drawing.Point]::new(73,75)))
+    $g.FillEllipse($brush,52,55,24,24)
     $stream = [IO.MemoryStream]::new()
     $bmp.Save($stream, [Drawing.Imaging.ImageFormat]::Png)
     $frames.Add($stream.ToArray())

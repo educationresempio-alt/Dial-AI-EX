@@ -3,16 +3,16 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace ScopriEX
+namespace DialEX
 {
     internal static class App
     {
-        public const string Name = "Scopri Rallentamento EX";
-        public const string Version = "1.2.0";
+        public const string Name = "Dial EX";
+        public const string Version = "2.0.0";
         public const string Other = "Altri processi";
         public const string Agents = "ChatGPT / Codex";
         public const string Child = "Avviati dagli agenti";
-        public const string Self = "Diagnostica EX";
+        public const string Self = Name;
         public static string Now() { return DateTimeOffset.Now.ToString("o"); }
         public static string Local(string iso)
         {
@@ -117,9 +117,9 @@ namespace ScopriEX
             {
                 main.Add("CPU molto occupata");
                 if (top != null && top.Mean >= 10)
-                    Actions.Add(top.Name + " ha usato il " + App.Pc(top.Mean) + " della CPU complessiva. " +
+                    Actions.Add(top.Name + " ha usato il " + App.Pc(top.Mean) + " della CPU. " +
                         (top.MaxCount > 1 ?
-                        "Prova a eseguire un lavoro alla volta e ripeti la misura." :
+                        "Ripeti la misura con un solo lavoro alla volta." :
                         "Verifica quale attività sta eseguendo e ripeti la prova quando termina."));
                 else Actions.Add("Ripeti la misura per 60 secondi. Molti lavori brevi possono terminare tra due campioni.");
             }

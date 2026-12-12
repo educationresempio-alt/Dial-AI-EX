@@ -7,7 +7,7 @@ using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace ScopriEX
+namespace DialEX
 {
     internal static class Tests
     {
@@ -34,7 +34,7 @@ namespace ScopriEX
             Put(b,8,2,"blender",100000003,6000000);
             Put(b,4,0,"MsMpEng",100000004,4000000);
             Put(b,5,0,"blender",100000005,1000000);
-            Put(b,6,0,"Scopri-Rallentamento-EX",100000006,1000000);
+            Put(b,6,0,"Dial-EX",100000006,1000000);
             Put(b,7,0,"Battle.net",100000007,2000000);
             a.Disks["0 C:"] = new DiskSample {Time=100000000, Idle=0, Ops=0, Latency=0, Freq=10000000};
             b.Disks["0 C:"] = new DiskSample {Time=110000000, Idle=9000000, Ops=100, Latency=1000000, Freq=10000000};
@@ -68,6 +68,15 @@ namespace ScopriEX
             r.Memory=16; r.Free=0.8; r.Paging=false; r.Disk=96; r.Interpret();
             Check(r.Finding.Contains("memoria") && r.Finding.Contains("disco") && r.Actions.Count==3,"Pressione su memoria e disco");
         }
+        static void Capture(Form win,string name)
+        {
+            Application.DoEvents();
+            using (var bmp=new Bitmap(win.ClientSize.Width,win.ClientSize.Height))
+            {
+                win.DrawToBitmap(bmp,new Rectangle(0,0,bmp.Width,bmp.Height));
+                bmp.Save(Path.Combine("build",name+".png"),System.Drawing.Imaging.ImageFormat.Png);
+            }
+        }
         static void Snapshot(Journal j,string name, Report fresh=null,TemperatureReport temperatures=null)
         {
             using (var win = new MainWindow(j))
@@ -86,17 +95,52 @@ namespace ScopriEX
                     table.Rows[0].Selected = true;
                     Check(Children<Button>(win).Single(b=>b.Text=="Termina processo…").Enabled,"Comando disponibile sulla riga della nuova scansione");
                 }
-                Application.DoEvents();
-                using (var bmp = new Bitmap(win.ClientSize.Width,win.ClientSize.Height))
+                Capture(win,name);
+                if(fresh!=null || temperatures!=null)
                 {
-                    win.DrawToBitmap(bmp,new Rectangle(0,0,bmp.Width,bmp.Height));
-                    bmp.Save(Path.Combine("build",name + ".png"),System.Drawing.Imaging.ImageFormat.Png);
+                    var chart=(Control)typeof(MainWindow).GetField(fresh!=null?"analysisChart":"chart",
+                        System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic).GetValue(win);
+                    var pointer=typeof(Control).GetMethod("OnMouseMove",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+                    pointer.Invoke(chart,new object[] {new MouseEventArgs(MouseButtons.None,0,chart.Width/3,chart.Height/2,0)});
+                    Capture(win,name+"-dettaglio");
+                    typeof(Control).GetMethod("OnMouseLeave",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)
+                        .Invoke(chart,new object[]{EventArgs.Empty});
+                }
+                if(temperatures!=null || name=="inizio")
+                {
+                    win.MinimumSize=Size.Empty;
+                    win.ClientSize=new Size(850,570);
+                    Capture(win,name+"-compatto");
                 }
                 var controls = win.Controls.Cast<Control>().SelectMany(o=>o.Controls.Cast<Control>()).OfType<Button>().ToList();
                 var log=controls.Single(o=>o.Text=="Registro");
                 log.PerformClick(); Application.DoEvents();
+                if(fresh!=null)
+                {
+                    Capture(win,"registro");
+                    var search=Children<TextBox>(win).Single(c=>c.Visible && c.Parent.Parent.Controls.OfType<DataGridView>().Any());
+                    search.Text="NESSUNA CORRISPONDENZA";
+                    Check(Children<DataGridView>(win).All(c=>!c.Visible),"Ricerca senza risultati nel registro");
+                    search.Text="confronto";
+                    Check(Children<DataGridView>(win).Single(c=>c.Visible).Rows.Count==1,"Ricerca nel registro senza distinzione di maiuscole");
+                }
                 var hist=controls.Single(o=>o.Text=="Cronologia");
                 hist.PerformClick(); Application.DoEvents();
+                if(fresh!=null)
+                {
+                    Capture(win,"cronologia");
+                    var search=Children<TextBox>(win).Single(c=>c.Visible);
+                    search.Text=App.Local(fresh.Started);
+                    var table=Children<DataGridView>(win).Single(c=>c.Visible);
+                    Check(table.Rows.Count==1 && ((Report)table.Rows[0].Tag).Id==fresh.Id,"Ricerca per data nella cronologia");
+                    controls.Single(o=>o.Text=="Analisi").PerformClick();
+                    win.ClientSize=new Size(866,608);
+                    Capture(win,"compact");
+                    var filter=Children<CheckBox>(win).Single(c=>c.Text=="Solo altri processi");
+                    filter.Checked=true;
+                    Check(Children<DataGridView>(win).Single(c=>c.Visible).Rows.Cast<DataGridViewRow>().All(
+                        row=>((Work)row.Tag).Group==App.Other),"Filtro della tabella compatta per origine");
+                }
                 win.Close();
             }
             Check(true,"Rendering e navigazione · " + name);
@@ -117,7 +161,7 @@ namespace ScopriEX
                 StartPosition=FormStartPosition.Manual;
                 Location=new Point(-30000,-30000);
                 Opacity=0;
-                Text="Scopri EX · processo temporaneo del test";
+                Text="Dial EX · processo temporaneo del test";
                 expiry.Tick += delegate { Close(); };
                 expiry.Start();
             }
@@ -135,10 +179,22 @@ namespace ScopriEX
         {
             return new Proc { Id=p.Id, Name=p.ProcessName, Born=p.StartTime.ToUniversalTime().ToFileTimeUtc() };
         }
+        static bool WorkerReady(Process p)
+        {
+            // Some machines report a PID before Windows can enumerate the first module.
+            p.Refresh();
+            if(p.HasExited)return false;
+            try
+            {
+                var module=p.MainModule;
+                return module!=null && module.FileName==Application.ExecutablePath;
+            }
+            catch(System.ComponentModel.Win32Exception){return false;}
+        }
         static bool Ours(Process p, Instance item)
         {
             return !p.HasExited && item.Id==p.Id && item.Born==p.StartTime.ToUniversalTime().ToFileTimeUtc()
-                && item.Name==p.ProcessName && p.MainModule.FileName==Application.ExecutablePath;
+                && item.Name==p.ProcessName && WorkerReady(p);
         }
         static void VerifyControls(Journal j)
         {
@@ -164,6 +220,8 @@ namespace ScopriEX
                 var table=Children<DataGridView>(win).Single(c=>c.Visible);
                 table.Rows[0].Selected=true;
                 Check(!manage.Enabled,"Cronologia in sola lettura");
+                Check(SpinWait.SpinUntil(()=>WorkerReady(first) && WorkerReady(second) &&
+                    second.MainWindowHandle!=IntPtr.Zero,10000),"Entrambi i processi di prova sono pronti e appartengono al test");
                 var ownA=Owned(first); var ownB=Owned(second);
                 var a=new Sample { Time=DateTime.UtcNow.ToFileTimeUtc(), Idle=10 };
                 var b=new Sample { Time=a.Time+10000000, Idle=10 };
@@ -333,12 +391,18 @@ namespace ScopriEX
             try
             {
                 var j = new Journal(Path.GetFullPath(Path.Combine("build","test-" + Guid.NewGuid().ToString("N"))));
+                Check(App.Name=="Dial EX" && Journal.DataPath(j.Root)==Path.Combine(j.Root,"Dial EX"),"Nuova cartella per la prima installazione");
+                string legacy=Path.Combine(j.Root,"Scopri Rallentamento EX");
+                Directory.CreateDirectory(legacy);
+                File.WriteAllText(Path.Combine(legacy,"registro.jsonl"),"{}");
+                Check(Journal.DataPath(j.Root)==legacy,"Riutilizzo dell'archivio della versione precedente");
                 Snapshot(j,"inizio");
                 var r=Fixture();
                 Timing();
                 r.Info.Add("<script>alert('test')</script>");
                 j.Save(r,null);
                 string html=File.ReadAllText(j.HtmlPath(r));
+                Check(html.Contains("<em>Dial</em> <b>EX</b>") && !html.Contains("Scopri Rallentamento"),"Nuovo marchio nel rapporto HTML");
                 Check(html.Contains("&lt;script&gt;") && !html.Contains("<script>"),"Escape dei dati nel rapporto offline");
                 var previous=j.History(1).Single();
                 Check(previous.Id==r.Id && previous.Processes.Count==r.Processes.Count,"Salvataggio e rilettura JSON");
@@ -365,7 +429,17 @@ namespace ScopriEX
                 r.Started="2026-01-02T10:15:00+01:00";
                 r.Peak=99.7;
                 r.Processes[0].Peak=81;
+                r.Points.Clear();
+                double[] series={98,96,98,97,96,90,81,98,99,99.7,96,97,93,92,95,98,97,94,99,97,96,95,92,69,93,98,99,97,99,98};
+                for(int k=0;k<series.Length;k++)r.Points.Add(new Measurement { Seconds=k+1,Cpu=series[k] });
+                r.Cpu=App.Round(series.Average());
+                r.Processes[0].Mean+=r.Cpu-95;
+                r.Child+=r.Cpu-95;
+                r.Interpret();
                 demo.Save(r,null);
+                demo.Add("Nota","Confronto con il carico durante il rendering.",r.Id);
+                demo.Add("Intervento","Ridotto il numero di attività eseguite insieme.",r.Id);
+                demo.Add("Verifica","Controllate le temperature durante la scansione.",r.Id);
                 Snapshot(demo,"risultati",r);
                 VerifyTemperatures(demo,r);
                 VerifyControls(j);

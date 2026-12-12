@@ -1,4 +1,4 @@
-# Scopri Rallentamento EX
+# Dial EX
 
 Per questo progetto conservare una traccia di ogni intervento diagnostico e di sviluppo. Documentare obiettivo, verifica, risultato, modifica effettivamente eseguita ed eventuale ripristino. Distinguere le proposte dalle operazioni completate. Aggiornare `docs/INTERVENTI.md` per il progetto e il registro locale dell'app per il singolo PC. Conservare cronologia e rapporti sul PC in uso.
 

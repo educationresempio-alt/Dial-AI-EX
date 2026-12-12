@@ -8,7 +8,7 @@ using System.Management;
 using System.Text.RegularExpressions;
 using System.Threading;
 
-namespace ScopriEX
+namespace DialEX
 {
     internal sealed class WindowsProbe
     {

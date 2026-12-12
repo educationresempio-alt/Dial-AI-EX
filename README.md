@@ -1,24 +1,35 @@
-# Scopri Rallentamento EX
+# *Dial* EX
 
 Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, distingue i processi avviati da ChatGPT e Codex e permette di chiudere una singola istanza dopo la conferma. Il registro conserva le prove e gli interventi.
 
-[Scarica la versione 1.2.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v1.2.0) · [Registro tecnico](docs/INTERVENTI.md)
+[Scarica la versione 2.0.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.0.0) · [Registro tecnico](docs/INTERVENTI.md)
 
 ![Schermata di analisi con dati simulati](docs/anteprima.png)
 
-*Esempio realizzato con dati simulati.*
+*Esempio con dati simulati. I colori distinguono le risorse misurate. I quadranti indicano il carico della CPU, la quota degli altri processi, la RAM libera rispetto al totale e l’attività del disco.*
+
+<details>
+<summary>Prima scansione e vista compatta</summary>
+
+![Prima scansione di Dial EX](docs/inizio.png)
+
+![Analisi in una finestra ridotta con dati simulati](docs/compatta.png)
+
+</details>
 
 ## Installazione
 
-La versione 1.2.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 1.1.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
+Dial EX è il nuovo nome di Scopri Rallentamento EX. L’installer aggiorna la versione precedente e sostituisce il collegamento nel menu Start. I vecchi rapporti HTML conservano la grafica originale. I nuovi rapporti usano il tema scuro e uno stile chiaro per la stampa.
+
+La versione 2.0.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 1.2.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
 
 | File della release | Uso |
 |---|---|
-| `Scopri-Rallentamento-EX.msi` | Installa per l’utente corrente e aggiunge il collegamento al menu Start. |
-| `Scopri-Rallentamento-EX.exe` | Avvia la versione portatile senza installazione. |
+| `Dial-EX.msi` | Installa per l’utente corrente e aggiunge il collegamento al menu Start. |
+| `Dial-EX.exe` | Avvia la versione portatile senza installazione. |
 | `SHA256SUMS.txt` | Contiene le impronte SHA-256 dei due file. |
 
-I pacchetti non hanno una firma digitale. Si può calcolare l’impronta con `Get-FileHash .\Scopri-Rallentamento-EX.msi -Algorithm SHA256` e confrontarla con il file della stessa release. Se il PC richiede software firmato, seguire le procedure del proprio amministratore.
+I pacchetti non hanno una firma digitale. Si può calcolare l’impronta con `Get-FileHash .\Dial-EX.msi -Algorithm SHA256` e confrontarla con il file della stessa release. Se il PC richiede software firmato, seguire le procedure del proprio amministratore.
 
 ## Temperature di CPU, scheda madre e GPU
 
@@ -26,37 +37,37 @@ I pacchetti non hanno una firma digitale. Si può calcolare l’impronta con `Ge
 
 *Esempio con sensori simulati. I valori reali dipendono dal PC.*
 
-Apri **Temperature** per avviare le letture. Ogni due secondi circa il grafico si aggiorna con i valori principali in °C. Restano visibili gli ultimi 60 campioni. La tabella mostra per ogni sensore il dispositivo, la fonte, il valore attuale, il minimo, la media e il massimo dall'inizio della sessione.
+Apri **Temperature** per avviare le letture. Ogni due secondi circa il grafico si aggiorna con i valori principali in °C. Restano visibili gli ultimi 60 campioni. Sposta il puntatore lungo il grafico per leggere l’ora e le temperature del campione più vicino. La tabella mostra per ogni sensore il dispositivo, la fonte, il valore attuale, il minimo, la media e il massimo dall'inizio della sessione.
 
 - **Pausa** e **Riprendi** controllano il monitoraggio, che continua anche quando cambi scheda. **Azzera** cancella le statistiche in memoria e conserva i rapporti già salvati.
 - **Avvia scansione** salva le temperature per la durata della prova, anche se la scheda è in pausa. Il rapporto HTML riporta il riepilogo per sensore. Il JSON include anche la sequenza delle temperature principali. La vista in tempo reale da sola non scrive un registro continuo sul disco.
 - **Guida sensori** mostra lo stato della sessione e la presenza di PawnIO. Da qui puoi consultare le licenze e i riferimenti ai sorgenti.
 
-Il lettore [LibreHardwareMonitorLib 0.9.6](https://www.nuget.org/packages/LibreHardwareMonitorLib/0.9.6) è incorporato sia nell'MSI sia nell'EXE. Rileva l'hardware di ciascun PC, compresi i processori Intel e AMD e le GPU NVIDIA, AMD e Intel supportate. Se mancano dati, EX cerca le fonti WMI di LibreHardwareMonitor e OpenHardwareMonitor eventualmente in esecuzione e le zone termiche di Windows identificate con il nome del componente.
+Il lettore [LibreHardwareMonitorLib 0.9.6](https://www.nuget.org/packages/LibreHardwareMonitorLib/0.9.6) è incorporato sia nell'MSI sia nell'EXE. Rileva l'hardware di ciascun PC, compresi i processori Intel e AMD e le GPU NVIDIA, AMD e Intel supportate. Se mancano dati, Dial EX cerca le fonti WMI di LibreHardwareMonitor e OpenHardwareMonitor eventualmente in esecuzione e le zone termiche di Windows identificate con il nome del componente.
 
 Per la CPU hanno precedenza il sensore Package e la temperatura del die. Per la scheda madre vengono usate le letture esplicitamente identificate come scheda o sistema. Per la GPU viene mostrata la temperatura principale, con il punto caldo separato in tabella. A parità di priorità la scheda mostra la temperatura più alta fra quelle disponibili. Una zona anonima o una distanza dal limite termico non viene usata come temperatura del componente.
 
-**Se compare n.d.** il dato non è disponibile. Alcune schede non espongono i sensori e su alcune configurazioni servono [privilegi aggiuntivi o un driver di accesso hardware](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor#administrator-rights). Se il computer lo consente, valuta con il tuo amministratore il [driver ufficiale firmato PawnIO](https://pawnio.eu/). Riapri EX dopo la configurazione. Il programma non installa driver, non cambia la velocità delle ventole e non simula letture mancanti.
+**Se compare n.d.** il dato non è disponibile. Alcune schede non espongono i sensori e su alcune configurazioni servono [privilegi aggiuntivi o un driver di accesso hardware](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor#administrator-rights). Se il computer lo consente, valuta con il tuo amministratore il [driver ufficiale firmato PawnIO](https://pawnio.eu/). Riapri Dial EX dopo la configurazione. Il programma non installa driver, non cambia la velocità delle ventole e non simula letture mancanti.
 
 ## Come verificare un rallentamento
 
 1. Apri **Analisi**, scegli 30 o 60 secondi e premi **Avvia scansione**. Continua a lavorare durante la misura.
-2. Osserva la CPU media e il picco, la RAM minima disponibile e l’attività media del disco più occupato. **Solo altri processi** filtra la tabella e lascia visibile il carico complessivo nelle schede superiori.
+2. Osserva la CPU media e il picco, la RAM minima disponibile e l’attività media del disco più occupato. Passa il puntatore sul grafico per leggere il valore della CPU in un intervallo. **Solo altri processi** filtra la tabella e lascia visibile il carico complessivo nelle schede superiori.
 3. Apri **Rapporto HTML** per il grafico, i dischi, la memoria impegnata, le voci di avvio, la GPU e una selezione di eventi di sistema. Funziona anche senza connessione.
-4. In **Registro** annota l’osservazione, l’intervento eseguito o il ripristino. Le verifiche, gli avvisi, le proposte e gli esiti delle scansioni vengono registrati automaticamente. Devi annotare tu le modifiche apportate fuori dall’app.
-5. Ripeti la stessa prova con una sola variabile diversa. **Cronologia** mostra le ultime 100 scansioni. Il confronto con la precedente indica la variazione in punti percentuali.
+4. In **Registro** annota l’osservazione, l’intervento eseguito o il ripristino. Puoi cercare per data, tipo o testo. L’app registra in automatico verifiche, avvisi, proposte ed esiti delle scansioni. Devi annotare tu le modifiche apportate fuori dall’app.
+5. Ripeti la stessa prova con una sola variabile diversa. **Cronologia** mostra le ultime 100 scansioni. Cerca per data o risultato e scegli **Mostra analisi**. Il confronto con la precedente indica la variazione in punti percentuali.
 
 ## Come chiudere un processo
 
 1. Esegui una nuova scansione nell'app e seleziona la riga del programma. **Termina processo…** apre il dettaglio. La scansione da sola non chiude nulla.
 2. Scegli una singola istanza. Confronta il PID (identificativo del processo), l'ora di avvio, la CPU media e quella dell'ultimo intervallo. Le percentuali appartengono alla scansione. Se è passato del tempo, ripeti la misura.
-3. Salva il lavoro. Preferisci **Chiedi chiusura** quando il programma ha una finestra. Se compare una richiesta di salvataggio, rispondi nella finestra del programma. EX non passa automaticamente alla terminazione forzata.
-4. Se occorre interrompere il processo, scegli **Termina processo** e conferma dopo aver ricontrollato nome, PID e ora di avvio. **La terminazione forzata può far perdere il lavoro non salvato.** EX invia il comando solo all'istanza scelta. L'app interessata potrebbe a sua volta chiudere altre finestre o riavviare il processo.
+3. Salva il lavoro. Preferisci **Chiedi chiusura** quando il programma ha una finestra. Se compare una richiesta di salvataggio, rispondi nella finestra del programma. Dial EX non passa automaticamente alla terminazione forzata.
+4. Se occorre interrompere il processo, scegli **Termina processo** e conferma dopo aver ricontrollato nome, PID e ora di avvio. **La terminazione forzata può far perdere il lavoro non salvato.** Dial EX invia il comando solo all'istanza scelta. L'app interessata potrebbe a sua volta chiudere altre finestre o riavviare il processo.
 5. Controlla l'esito nel **Registro** e ripeti la scansione. Se la chiusura richiede tempo, la voce indica che la richiesta è stata inviata e l'uscita resta da verificare.
 
-Blender, ChatGPT, Codex e i processi riconosciuti come avviati dagli agenti richiedono un'autorizzazione aggiuntiva per la singola istanza. La selezione della casella da sola non interrompe nulla. L'autorizzazione si azzera quando cambi selezione.
+Blender, ChatGPT, Codex e i processi riconosciuti come avviati dagli agenti richiedono un'autorizzazione aggiuntiva per la singola istanza. L'attivazione dell'interruttore da sola non interrompe nulla. L'autorizzazione si azzera quando cambi selezione.
 
-La gestione è disponibile solo per le istanze con attività CPU misurata ancora presenti nell'ultimo campione della scansione corrente. I rapporti ricaricati dal disco, inclusi quelli della versione precedente, restano in sola lettura. Prima dell'azione EX ricontrolla identità, utente e sessione. Blocca componenti di Windows, processi critici, RustDesk, EX e identità non verificabili. Non richiede elevazione. Se il programma è già uscito o l'identificativo è stato riutilizzato, ripeti la scansione.
+La gestione è disponibile solo per le istanze con attività CPU misurata ancora presenti nell'ultimo campione della scansione corrente. I rapporti ricaricati dal disco, inclusi quelli della versione precedente, restano in sola lettura. Prima dell'azione Dial EX ricontrolla identità, utente e sessione. Blocca componenti di Windows, processi critici, RustDesk, Dial EX e identità non verificabili. Non richiede elevazione. Se il programma è già uscito o l'identificativo è stato riutilizzato, ripeti la scansione.
 
 ## Come leggere i risultati
 
@@ -67,14 +78,14 @@ La gestione è disponibile solo per le istanze con attività CPU misurata ancora
 
 ## Registro e riservatezza
 
-**Apri cartella locale** mostra `%LOCALAPPDATA%\Scopri Rallentamento EX`. L’app salva `registro.jsonl` e i rapporti HTML e JSON nella sottocartella `Rapporti`. Il registro mostra in ordine inverso le ultime 300 voci e conserva le precedenti nel file. La disinstallazione da **Impostazioni → App** mantiene queste informazioni.
+**Cartella dati** apre l’archivio in uso. Per le nuove installazioni si trova in `%LOCALAPPDATA%\Dial EX`. Se il nuovo archivio è ancora vuoto, l’app riutilizza i dati di `%LOCALAPPDATA%\Scopri Rallentamento EX` senza spostarli. L’app salva `registro.jsonl` e i rapporti HTML e JSON nella sottocartella `Rapporti`. Il registro mostra in ordine inverso le ultime 300 voci e conserva le precedenti nel file. La disinstallazione da **Impostazioni → App** mantiene queste informazioni.
 
 I rapporti contengono nomi di programmi, metriche, modelli hardware, lettere dei volumi e riepiloghi di eventi. Solo il registro locale degli interventi riporta anche PID e orario di avvio per identificare l'istanza scelta. Le note sono testo libero. Evita di inserire password o altri segreti. L’app non invia dati in rete. Rivedi sempre i file prima di condividerli.
 
 ## Uso da PowerShell
 
 ```powershell
-$tool = (Resolve-Path .\Scopri-Rallentamento-EX.exe).Path
+$tool = (Resolve-Path .\Dial-EX.exe).Path
 $job = Start-Process -FilePath $tool -ArgumentList '--scan 30' -Wait -PassThru
 $job.ExitCode
 Start-Process -FilePath $tool -ArgumentList '--note "Ridotti i lavori simultanei da tre a uno"' -Wait

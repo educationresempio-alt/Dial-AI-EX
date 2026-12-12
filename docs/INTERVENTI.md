@@ -1,4 +1,4 @@
-# Registro tecnico di Scopri Rallentamento EX
+# Registro tecnico di Dial EX
 
 La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'app conserva misure e note di ciascun PC. Qui sono descritte le operazioni ripetibili senza dati personali.
 
@@ -58,3 +58,17 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Registrazione | Aggiunti riepiloghi nel registro e nei rapporti HTML e dati per sensore nel JSON. Verificata la compatibilità con i rapporti precedenti. |
 | Prove | Corretto il riconoscimento delle zone con nomi separati da punti. Superati 56 test con dati simulati e processi temporanei. Verificati con misure fisiche la temperatura GPU e il punto caldo. CPU e scheda madre non hanno fornito misure nell'ambiente di prova e sono state verificate con dati simulati. |
 | Pacchetti | Eseguiti aggiornamento MSI dalla 1.1.0, scansione, controllo HTML e JSON, rimozione dell'installazione temporanea e verifica dell'EXE portatile con pausa, azzeramento e ripresa. |
+
+## 12 dicembre 2026 · Dial EX 2.0.0
+
+| Fase | Intervento e verifica |
+|---|---|
+| Identità | Rinominati applicazione, icona multirisoluzione, pacchetti, collegamento nel menu Start e rapporti HTML. Conservati l’indirizzo del repository e il codice di aggiornamento dell’installer. |
+| Archivio | Le prime installazioni usano la cartella Dial EX. Un archivio precedente viene riutilizzato sul posto quando quello nuovo è vuoto. Provati entrambi i casi in cartelle isolate. |
+| Analisi | Realizzati tema scuro, marchio, barra laterale adattiva, vista iniziale e quadranti. Aggiunti andamento della CPU e barre di carico per processo. Il puntatore sul grafico identifica un campione reale. |
+| Temperature | Riorganizzati riepilogo, tabella e guida. Aggiunta la lettura simultanea dei tre valori sul grafico. Verificate le temperature con dati simulati per tutti i componenti e un sensore fisico della GPU. |
+| Altre pagine | Aggiunti ricerca di note e scansioni, indicatori dei gruppi e comandi di chiusura distinti. Aggiornati finestre di dialogo, rapporto offline e stile di stampa. |
+| Revisione grafica | Controllate le schermate prodotte con dati sintetici alle dimensioni normali e ridotte. Corretti testi troncati, misure delle colonne, suggerimenti nei campi vuoti e barre di scorrimento. |
+| Prove automatiche | Il test di chiusura ora attende che Windows identifichi entrambe le istanze temporanee. Superate 64 verifiche, incluse ricerca, filtro, protezioni e gestione delle due sole istanze di prova. |
+| Ripresa | Dopo un timeout isolato nel collaudo portatile, separate le sessioni di lettura. Una pausa breve sospende i campionamenti e lascia disponibile il lettore per quattro secondi. Verificati azzeramento e ripresa con pause brevi e lunghe. |
+| Installazione e ripristino | Provato l’aggiornamento MSI dalla versione 1.2.0. Verificati collegamento nel menu Start, identità dell’EXE, scansione, rapporti HTML e JSON. Rimossa l’installazione di prova e controllata l’integrità dei rapporti precedenti e delle voci del registro. |

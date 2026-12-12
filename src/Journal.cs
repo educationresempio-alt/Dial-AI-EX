@@ -6,14 +6,28 @@ using System.Text;
 using System.Threading;
 using System.Web.Script.Serialization;
 
-namespace ScopriEX
+namespace DialEX
 {
     internal sealed class Journal
     {
         public readonly string Root, Reports, Log;
         public static string DefaultPath
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), App.Name); }
+            get { return DataPath(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)); }
+        }
+        internal static string DataPath(string home)
+        {
+            string current = Path.Combine(home, App.Name);
+            string previous = Path.Combine(home, "Scopri Rallentamento EX");
+            // Reuse an existing archive in place. Never overwrite, copy or move user data.
+            if (!HasData(current) && HasData(previous)) return previous;
+            return current;
+        }
+        static bool HasData(string root)
+        {
+            string reports = Path.Combine(root, "Rapporti");
+            return File.Exists(Path.Combine(root, "registro.jsonl")) ||
+                (Directory.Exists(reports) && Directory.EnumerateFiles(reports, "*.json").Any());
         }
         public Journal(string path)
         {

@@ -4,12 +4,12 @@ using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Scopri Rallentamento EX")]
-[assembly: AssemblyProduct("Scopri Rallentamento EX")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyTitle("Dial EX")]
+[assembly: AssemblyProduct("Dial EX")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 
-namespace ScopriEX
+namespace DialEX
 {
     internal static class Program
     {

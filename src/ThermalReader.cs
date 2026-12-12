@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using LibreHardwareMonitor.Hardware;
 
-namespace ScopriEX
+namespace DialEX
 {
     internal sealed class HardwareReader : IDisposable
     {
@@ -133,35 +133,35 @@ namespace ScopriEX
     internal static class ThermalFeed
     {
         static readonly object gate=new object();
-        static readonly List<ThermalLog> listeners=new List<ThermalLog>();
+        static readonly List<Lease> listeners=new List<Lease>();
+        static bool shuttingDown;
         static readonly AutoResetEvent changed=new AutoResetEvent(false);
         static Thread worker;
         internal static IDisposable Watch(ThermalLog log)
         {
             lock(gate)
             {
-                listeners.Add(log);
+                if(shuttingDown) throw new ObjectDisposedException("ThermalFeed");
+                var lease=new Lease(log);
+                listeners.Add(lease);
                 if(worker==null)
                 {
-                    worker=new Thread(Poll){ IsBackground=true,Name="Temperature EX" };
+                    worker=new Thread(Poll){ IsBackground=true,Name="Temperature Dial EX" };
                     worker.Start();
                 }
                 else changed.Set();
-                return new Lease(log);
+                return lease;
             }
         }
         sealed class Lease : IDisposable
         {
-            ThermalLog log;
-            internal Lease(ThermalLog l) { log=l; }
+            internal readonly ThermalLog Log;
+            internal Lease(ThermalLog l) { Log=l; }
             public void Dispose()
             {
                 lock(gate)
                 {
-                    if(log==null) return;
-                    listeners.Remove(log);
-                    log=null;
-                    if(listeners.Count==0) changed.Set();
+                    if(listeners.Remove(this) && listeners.Count==0) changed.Set();
                 }
             }
         }
@@ -173,11 +173,19 @@ namespace ScopriEX
             {
                 while(true)
                 {
-                    ThermalLog[] pending;
+                    Lease[] pending;
                     lock(gate)
                     {
-                        if(listeners.Count==0) break;
+                        if(shuttingDown) break;
                         pending=listeners.ToArray();
+                    }
+                    if(pending.Length==0)
+                    {
+                        // Pause all reads immediately. Avoid closing and reopening hardware
+                        // when the user briefly pauses, clears the chart and resumes.
+                        if(changed.WaitOne(4000)) continue;
+                        lock(gate) if(listeners.Count==0) break;
+                        continue;
                     }
                     ThermalFrame frame;
                     try
@@ -190,8 +198,11 @@ namespace ScopriEX
                         frame=new ThermalFrame();
                         frame.Notes.Add("Sensori non raggiungibili. Nuovo tentativo in corso.");
                     }
+                    // A new subscription must never receive a frame from before the pause.
                     lock(gate)
-                        foreach(var sink in pending) if(listeners.Contains(sink)) sink.Push(frame);
+                    {
+                        foreach(var sink in pending) if(listeners.Contains(sink)) sink.Log.Push(frame);
+                    }
                     changed.WaitOne(2000);
                 }
             }
@@ -203,7 +214,7 @@ namespace ScopriEX
                     worker=null;
                     if(listeners.Count>0)
                     {
-                        worker=new Thread(Poll){ IsBackground=true,Name="Temperature EX" };
+                        worker=new Thread(Poll){ IsBackground=true,Name="Temperature Dial EX" };
                         worker.Start();
                     }
                 }
@@ -212,7 +223,7 @@ namespace ScopriEX
         internal static void Shutdown()
         {
             Thread exiting;
-            lock(gate) { listeners.Clear(); exiting=worker; changed.Set(); }
+            lock(gate) { shuttingDown=true; listeners.Clear(); exiting=worker; changed.Set(); }
             if(exiting!=null) exiting.Join(2000);
         }
     }

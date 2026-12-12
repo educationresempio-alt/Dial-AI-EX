@@ -6,6 +6,8 @@
 !README.md
 !/docs/*.md
 !/docs/anteprima.png
+!/docs/inizio.png
+!/docs/compatta.png
 !/docs/temperature.png
 !/src/*.cs
 !/src/*.manifest

@@ -7,7 +7,7 @@ using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
-namespace ScopriEX
+namespace DialEX
 {
     internal static class ProcessControl
     {
@@ -18,7 +18,7 @@ namespace ScopriEX
             "System","Idle","Registry","Memory Compression","smss","csrss","wininit","services","lsass","winlogon",
             "svchost","dwm","sihost","explorer","conhost","fontdrvhost","taskhostw","WmiPrvSE","RuntimeBroker",
             "ShellExperienceHost","StartMenuExperienceHost","SearchHost","SecurityHealthSystray","MsMpEng",
-            "NisSrv","MsSense","MpDefenderCoreService","rustdesk","RemoteDesktopCompanion","Scopri-Rallentamento-EX"
+            "NisSrv","MsSense","MpDefenderCoreService","rustdesk","RemoteDesktopCompanion","Scopri-Rallentamento-EX","Dial-EX","Dial EX"
         };
 
         internal static bool ExtraProtection(Instance item)
@@ -34,7 +34,7 @@ namespace ScopriEX
             if (item.Group == App.Self || Excluded.Contains(item.Name))
                 return "Processo protetto. Chiusura non disponibile.";
             using (var me = Process.GetCurrentProcess())
-                if (item.Id == me.Id) return "Scopri Rallentamento EX è protetto.";
+                if (item.Id == me.Id) return "Dial EX è protetto.";
             return null;
         }
 

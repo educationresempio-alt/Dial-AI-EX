@@ -4,12 +4,12 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    $product = 'Scopri-Rallentamento-EX'
+    $product = 'Dial-EX'
     $cc = Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     if (!(Test-Path -LiteralPath $cc)) { throw 'Compilatore .NET Framework a 64 bit assente.' }
     $build = New-Item -Path 'build' -ItemType Directory -Force
     $dist = New-Item -Path 'dist' -ItemType Directory -Force
-    $icon = Join-Path $build.FullName 'Scopri.ico'
+    $icon = Join-Path $build.FullName 'Dial.ico'
     $exe = Join-Path $dist.FullName "$product.exe"
     $msi = Join-Path $dist.FullName "$product.msi"
     & .\packaging\Icon.ps1 -OutputPath $icon
@@ -21,7 +21,7 @@ try {
     & $cc @flags /target:winexe "/out:$exe" @sources
     if ($LASTEXITCODE) { throw 'Compilazione non riuscita.' }
     if ($Test) {
-        & $cc @flags /target:exe /define:EX_TESTS /main:ScopriEX.Tests /out:build\Tests.exe @sources tests\Tests.cs
+        & $cc @flags /target:exe /define:EX_TESTS /main:DialEX.Tests /out:build\Tests.exe @sources tests\Tests.cs
         if ($LASTEXITCODE) { throw 'Compilazione test non riuscita.' }
         & .\build\Tests.exe
         if ($LASTEXITCODE) { throw 'Test non superati.' }

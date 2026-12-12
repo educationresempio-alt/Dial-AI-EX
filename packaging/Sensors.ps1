@@ -30,7 +30,7 @@ $specs=@(
     'System.Runtime.CompilerServices.Unsafe 6.1.2 lib/net462 5F6A7F53AF3465F92BEB6DA873EBE0E496206C313313B98BADEE4355A6B25937'
 )
 $notices = [Text.StringBuilder]::new()
-$null = $notices.AppendLine('Scopri Rallentamento EX - Componenti di terze parti e sorgenti originali')
+$null = $notices.AppendLine('Dial EX - Componenti di terze parti e sorgenti originali')
 $null = $notices.AppendLine('Le librerie sono incluse senza modifiche. I link identificano la versione dei sorgenti.')
 foreach($spec in $specs) {
     $id,$version,$folder,$sha = $spec.Split(' ')

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Text;
 
-namespace ScopriEX
+namespace DialEX
 {
     internal static class Html
     {
@@ -24,32 +24,37 @@ namespace ScopriEX
             var s = new StringBuilder(@"<!doctype html><html lang='it'><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'>
 <meta http-equiv='Content-Security-Policy' content=""default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"">
-<title>Scopri Rallentamento EX · Rapporto locale</title><style>
-*{box-sizing:border-box}body{margin:0 auto;max-width:1080px;padding:38px 28px;background:#f2f5f8;color:#162843;font:15px/1.5 'Segoe UI',sans-serif}
-header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-header{margin-bottom:28px;font-weight:650}b{color:#087864}header b{color:#fff;background:#0b796a;border-radius:6px;padding:4px 8px}
-small,.tag{font-weight:600;letter-spacing:1.15px;text-transform:uppercase;font-size:11px;color:#49627a}
+<title>Dial EX · Rapporto locale</title><style>
+:root{color-scheme:dark;--base:#101215;--panel:#1b1f24;--line:#343b42;--raised:#252a31;--ink:#f5f6f7;--muted:#aab3c0;--accent:#bef568;--blue:#70d6eb;--purple:#baa4ff;--amber:#ffbc72}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1120px;padding:35px 28px;background:var(--base);color:var(--ink);font:15px/1.5 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:26px;font-weight:650}b{color:var(--accent)}header em{font-size:30px;font-weight:750;letter-spacing:-1px}
+header b{vertical-align:6px;color:var(--base);background:var(--accent);border-radius:6px;padding:2px 6px;margin-left:4px}
+small,.tag{font-weight:650;letter-spacing:1.15px;text-transform:uppercase;font-size:11px;color:var(--muted)}
 h1{font-size:30px;line-height:1.25;margin:6px 0 16px}h2{font-size:19px;margin:0 0 13px}p{margin:8px 0}
-section,article{border:1px solid #dfe6ea;background:#fff;padding:22px;border-radius:14px;margin-bottom:16px;break-inside:avoid}
-.hero{background:#122940;color:#fff;border:none}.hero small{color:#86e2cf}.hero p{color:#dae6ef}
+section,article{border:1px solid var(--line);background:var(--panel);padding:22px;border-radius:16px;margin-bottom:16px;break-inside:avoid}
+.hero{border-left:4px solid var(--accent);padding:24px}.hero small{color:var(--accent)}.hero p{max-width:90ch}
 .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.cards section{padding:18px}
-strong{font-size:28px;display:block;margin:4px 0}section div,footer,.sub{color:#506478;font-size:13px}
-.plot{height:96px;display:flex;align-items:flex-end;gap:3px;background:linear-gradient(to bottom,#dee6ec 1px,transparent 1px);background-size:100% 25%;border-bottom:1px solid #bccbd5;margin:12px 0 6px}
-.plot i{flex:1;background:#128575;border-radius:3px 3px 0 0}.plot i.hot{background:#db752d}
-article{break-inside:auto;overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-td,th{text-align:right;font-size:14px;border-bottom:1px solid #e8edf1;padding:9px 7px;vertical-align:middle}
-th{font-size:12px;color:#506478}td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
-tr{break-inside:avoid}.bar{width:90px;background:#e6edef;border-radius:4px}.bar i{display:block;height:6px;background:#0b8474;border-radius:4px}
-li{margin:7px 0}ul{padding-left:20px;margin-bottom:0}.warn{border-left:4px solid #dd792c}
-@media(max-width:720px){body{padding:14px}.cards{grid-template-columns:1fr 1fr}.bar{display:none}strong{font-size:22px}h1{font-size:24px}section,article{padding:15px}}
-@media print{body{background:white;padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-template-columns:repeat(4,1fr)}}
-</style><body><header><span>Scopri Rallentamento <b>EX</b></span><span class='sub'>");
+.cards section:nth-child(1) small{color:var(--accent)}.cards section:nth-child(2) small{color:var(--blue)}
+.cards section:nth-child(3) small{color:var(--purple)}.cards section:nth-child(4) small{color:var(--amber)}
+strong{font-size:28px;display:block;margin:4px 0}section div,footer,.sub{color:var(--muted);font-size:13px}
+.row h2{color:var(--ink)}.plot{height:122px;display:flex;align-items:flex-end;gap:3px;background:linear-gradient(to bottom,var(--line) 1px,transparent 1px);background-size:100% 25%;border-bottom:1px solid var(--line);margin:12px 0 6px}
+.plot i{flex:1;background:var(--accent);border-radius:3px 3px 0 0}.plot i.hot{background:var(--amber)}
+article{break-inside:auto;overflow:auto}table{width:100%;border-collapse:collapse}
+td,th{text-align:right;font-size:14px;border-bottom:1px solid var(--line);padding:11px 9px;vertical-align:middle}
+th{font-size:12px;color:var(--muted);background:var(--raised)}td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
+tr{break-inside:avoid}tbody tr:hover{background:var(--raised)}.bar{width:90px;background:var(--line);border-radius:4px}.bar i{display:block;height:6px;background:var(--accent);border-radius:4px}
+li{margin:7px 0}ul{padding-left:20px;margin-bottom:0}.warn{border-left:4px solid var(--amber)}
+@media(max-width:720px){body{padding:14px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{display:none}strong{font-size:22px}h1{font-size:24px}section,article,.cards section{padding:14px}}
+@media print{:root{color-scheme:light;--base:#fff;--panel:#fff;--line:#ccd2d8;--raised:#f0f3f5;--ink:#101215;--muted:#435064;--accent:#306522;--blue:#086184;--purple:#653690;--amber:#974907}
+body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-template-columns:repeat(4,1fr)}td,th{font-size:11px;padding:6px}.bar{width:40px}}
+</style><body><header><span><em>Dial</em> <b>EX</b></span><span class='sub'>");
             s.Append(E(App.Local(r.Started)) + " · " + r.Seconds.ToString("0.#") + " s di misura</span></header>");
             s.Append("<section class='hero'><small>Diagnosi locale</small><h1>" + E(r.Finding) + "</h1>");
             foreach (var a in r.Actions) s.Append("<p>" + E(a) + "</p>");
             s.Append("</section><div class='cards'>");
             s.Append(Card("CPU media", App.Pc(r.Cpu), "Picco " + App.Pc(r.Peak)));
-            s.Append(Card("Altri processi", App.Pc(r.Other), "CPU fuori dal gruppo agenti e da EX"));
+            s.Append(Card("Altri processi", App.Pc(r.Other), "CPU fuori dal gruppo agenti e da Dial EX"));
             s.Append(Card("RAM disponibile", App.Gb(r.Free), "Minimo su " + App.Gb(r.Memory)));
             s.Append(Card("Disco più attivo", App.Pc(r.Disk), r.Drives.Count == 0 ? "Nessun dato" : "Media · disco " + r.Drives.First().Name));
             s.Append("</div><section><div class='row'><h2>Carico della CPU</h2><span>" + r.Points.Count + " intervalli · arancio da 85%</span></div><div class='plot'>");
@@ -62,7 +67,7 @@ li{margin:7px 0}ul{padding-left:20px;margin-bottom:0}.warn{border-left:4px solid
             }
             s.Append("</div><div class='row'><span>0 s</span><span>" + r.Seconds.ToString("0.#") + " s</span></div>");
             s.Append("<p>App ChatGPT e Codex <b>" + App.Pc(r.Direct) + "</b> · Processi discendenti <b>" + App.Pc(r.Child) +
-                "</b> · Altri <b>" + App.Pc(r.Other) + "</b> · EX <b>" + App.Pc(r.Diagnostic) + "</b> · Non attribuita <b>" + App.Pc(r.Unknown) + "</b></p>");
+                "</b> · Altri <b>" + App.Pc(r.Other) + "</b> · Dial EX <b>" + App.Pc(r.Diagnostic) + "</b> · Non attribuita <b>" + App.Pc(r.Unknown) + "</b></p>");
             s.Append("<p class='sub'>Il gruppo dipende dai processi ancora visibili. Le percentuali sono riferite alla capacità totale. Arrotondamenti e letture non simultanee possono produrre piccoli scarti.</p></section>");
             if (r.Temperatures!=null) TemperatureTable(s,r.Temperatures);
             if (previous != null)
@@ -96,7 +101,7 @@ li{margin:7px 0}ul{padding-left:20px;margin-bottom:0}.warn{border-left:4px solid
                 foreach (var msg in r.Warnings) s.Append("<p>" + E(msg) + "</p>");
                 s.Append("</section>");
             }
-            s.Append("<footer><span>Scopri Rallentamento EX " + E(r.Version) + " · " + E(r.Id.Substring(0,8)) +
+            s.Append("<footer><span>Dial EX " + E(r.Version) + " · " + E(r.Id.Substring(0,8)) +
                 "</span><span>Rapporto locale · Nessuna impostazione modificata</span></footer></body></html>");
             return s.ToString();
         }
