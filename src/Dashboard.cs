@@ -109,7 +109,7 @@ namespace DialEX
             string[] names={"CPU media","CPU senza agenti","RAM disponibile","Attività disco"};
             string[] hints={"Picco  "+App.Pc(m.Peak),"Senza agenti e Dial EX","Minimo su "+App.Gb(m.Memory),"Disco più occupato"};
             string[] icons={"cpu","apps","ram","disk"};
-            Color color=new[]{UI.Accent,UI.Cyan,UI.Lilac,UI.Amber}[i];
+            Color color=MetricColors[i];
             double v=new[]{m.Cpu,m.Other,m.Memory>0 && m.Free>=0?100*m.Free/m.Memory:-1,m.Disk}[i];
             string value=i==2?App.Gb(m.Free):App.Pc(v);
             int w=card.Width,h=card.Height,left=w<S(210)?S(12):S(17);
@@ -155,60 +155,107 @@ namespace DialEX
             using(var line=new Pen(UI.Dim) { DashStyle=DashStyle.Dash })
                 g.DrawLine(line,x,top,x,bottom);
         }
-        void DrawCpu(object sender,PaintEventArgs e)
+        static readonly string[] MetricNames={"Utilizzo CPU","CPU senza agenti","RAM disponibile","Disco più attivo"};
+        static readonly Color[] MetricColors={UI.Accent,UI.Cyan,UI.Lilac,UI.Amber};
+        int metric;
+        internal void SelectMetric(int index)
+        {
+            metric=index;
+            cpuPointer=-1;
+            for(int i=0;i<cards.Length;i++)
+            {
+                cards[i].Stroke=i==metric?UI.Tint(UI.Edge,MetricColors[i],72):UI.Edge;
+                cards[i].AccessibleDescription=(i==metric?"Grafico selezionato. ":"")+"Alt+"+(i+1);
+                cards[i].Invalidate();
+            }
+            analysisChart.AccessibleName="Grafico · "+MetricNames[metric];
+            tip.SetToolTip(analysisChart,metric==3?"Per ogni intervallo è riportato il disco più attivo. Il disco può cambiare.":
+                "Seleziona un quadrante per cambiare grafico. Sposta il puntatore per leggere una misura.");
+            analysisChart.Invalidate();
+        }
+
+        void DrawMetric(object sender,PaintEventArgs e)
         {
             if(current==null)return;
             Graphics g=e.Graphics;
             g.SmoothingMode=SmoothingMode.AntiAlias;
             int w=analysisChart.Width,h=analysisChart.Height;
-            int left=S(55),top=S(53),right=w-S(22),bottom=h-S(30);
-            UI.Text(g,"Utilizzo CPU",Face(12,true),Ink,new Rectangle(S(18),S(8),w-S(155),S(30)));
-
+            var color=MetricColors[metric];
+            bool ram=metric==2;
+            int left=S(ram?77:55),top=S(53),right=w-S(22),bottom=h-S(30);
+            UI.Text(g,MetricNames[metric],Face(12,true),Ink,new Rectangle(S(18),S(8),w-S(190),S(30)));
             if(right<=left || bottom<=top)return;
+
+            var samples=current.Points.ToList();
+            if(ram && current.InitialFree>=0)samples.Insert(0,new Measurement {Seconds=0,FreeGiB=current.InitialFree});
+            var values=samples.Select(t=>metric==0?t.Cpu:metric==1?t.Other:ram?t.FreeGiB:t.Disk).ToArray();
+            if(!values.Any(v=>v>=0))
+            {
+                UI.Text(g,"Nessun campione disponibile per questa misura.",Face(10),Muted,
+                    new Rectangle(S(12),S(36),w-S(24),h-S(45)),ContentAlignment.MiddleCenter);
+                return;
+            }
+            Func<double,string> format=ram ? (Func<double,string>)App.Gb : App.Pc;
+            double max=ram ? Math.Max(1,Math.Max(current.Memory,values.Max())):100;
             using(var pen=new Pen(UI.Edge))
             {
                 for(int i=0;i<3;i++)
                 {
                     int y=top+i*(bottom-top)/2;
                     g.DrawLine(pen,left,y,right,y);
-                    UI.Text(g,(100-i*50)+"%",Face(8.5f),Muted,new Rectangle(0,y-S(10),left-S(10),S(20)),ContentAlignment.MiddleRight);
+                    UI.Text(g,format(max*(2-i)/2),Face(8.5f),Muted,new Rectangle(0,y-S(10),left-S(10),S(20)),ContentAlignment.MiddleRight);
                 }
             }
-            double seconds=Math.Max(1,Math.Max(current.Seconds,current.Points.Count==0?0:current.Points.Last().Seconds));
+            double seconds=Math.Max(1,Math.Max(current.Seconds,samples.Last().Seconds));
             for(int i=0;i<=4;i++)
             {
                 int x=left+(right-left)*i/4;
                 UI.Text(g,(seconds*i/4).ToString("0.#")+" s",Face(8.5f),Muted,
                     new Rectangle(x-S(30),bottom+S(3),S(60),S(21)),ContentAlignment.MiddleCenter);
             }
-            var samples=current.Points.Where(t=>t.Cpu>=0).ToArray();
-            var points=samples.Select(t=>new PointF(left+(float)(t.Seconds/seconds*(right-left)),
-                bottom-(float)(App.Bound(t.Cpu)*(bottom-top)/100))).ToArray();
+            var points=samples.Select((t,i)=>new PointF(left+(float)(t.Seconds/seconds*(right-left)),
+                bottom-(float)(App.Bound(values[i]*100/max)*(bottom-top)/100))).ToArray();
             int focus=-1;
-            string label="Picco   "+App.Pc(current.Peak);
-            if(cpuPointer>=left && cpuPointer<=right && points.Length>0)
+            string label=ram?"Minimo   "+format(values.Where(v=>v>=0).Min()):"Picco   "+format(values.Max());
+            if(cpuPointer>=left && cpuPointer<=right)
             {
                 focus=0;
                 for(int i=1;i<points.Length;i++)
                     if(Math.Abs(cpuPointer-points[i].X)<Math.Abs(cpuPointer-points[focus].X))focus=i;
-                label=samples[focus].Seconds.ToString("0.#")+" s   ·   "+App.Pc(samples[focus].Cpu);
+                label=samples[focus].Seconds.ToString("0.#")+" s   ·   "+format(values[focus]);
                 Marker(g,points[focus].X,top,bottom);
             }
-            UI.Text(g,label,Face(9.5f,true),UI.Accent,new Rectangle(w-S(176),S(8),S(156),S(30)),ContentAlignment.MiddleRight);
-            if(points.Length==0)return;
-            if(points.Length>1)
+            UI.Text(g,label,Face(9.5f,true),color,new Rectangle(w-S(188),S(8),S(168),S(30)),ContentAlignment.MiddleRight);
+
+            // Never join missing observations or plot them as zero.
+            using(var brush=new LinearGradientBrush(new Rectangle(left,top,right-left,bottom-top),
+                Color.FromArgb(78,color),Color.FromArgb(2,color),LinearGradientMode.Vertical))
+            using(var pen=new Pen(color,2.4f*scale){LineJoin=LineJoin.Round})
+            using(var dot=new SolidBrush(color))
             {
-                using(var path=new GraphicsPath())
-                using(var brush=new LinearGradientBrush(new Rectangle(left,top,right-left,bottom-top),
-                    Color.FromArgb(78,UI.Accent),Color.FromArgb(2,UI.Accent),LinearGradientMode.Vertical))
-                using(var pen=new Pen(UI.Accent,2.4f*scale){LineJoin=LineJoin.Round})
+                int first=0;
+                for(int i=0;i<=points.Length;i++)
                 {
-                    path.AddLines(points);path.AddLine(points.Last().X,bottom,points.First().X,bottom);path.CloseFigure();
-                    g.FillPath(brush,path);g.DrawLines(pen,points);
+                    if(i<points.Length && values[i]>=0)continue;
+                    if(i-first>=2)
+                    {
+                        var line=new PointF[i-first];
+                        Array.Copy(points,first,line,0,line.Length);
+                        using(var path=new GraphicsPath())
+                        {
+                            path.AddLines(line);path.AddLine(line.Last().X,bottom,line.First().X,bottom);path.CloseFigure();
+                            g.FillPath(brush,path);g.DrawLines(pen,line);
+                        }
+                    }
+                    if(i>first && (focus<0 || i-first==1))
+                    {
+                        PointF last=points[i-1];
+                        g.FillEllipse(dot,last.X-S(3),last.Y-S(3),S(6),S(6));
+                    }
+                    first=i+1;
                 }
+                if(focus>=0 && values[focus]>=0)g.FillEllipse(dot,points[focus].X-S(3),points[focus].Y-S(3),S(6),S(6));
             }
-            var end=focus<0 ? points.Last() : points[focus];
-            using(var dot=new SolidBrush(UI.Accent))g.FillEllipse(dot,end.X-S(3),end.Y-S(3),S(6),S(6));
         }
         void PaintCell(object sender,DataGridViewCellPaintingEventArgs e)
         {
@@ -218,13 +265,18 @@ namespace DialEX
             string value=Convert.ToString(e.FormattedValue);
             bool badge=(grid==processes || grid==logGrid) && e.ColumnIndex==1;
             bool usage=(grid==processes && e.ColumnIndex==3) || (grid==history && e.ColumnIndex==2);
-            if(!badge && !usage)return;
+            bool publisher=grid==processes && e.ColumnIndex==2;
+            if(!badge && !usage && !publisher)return;
             e.PaintBackground(e.ClipBounds,true);
             var g=e.Graphics;var state=g.Save();
             g.SetClip(Rectangle.Intersect(r,e.ClipBounds),CombineMode.Intersect);
             g.SmoothingMode=SmoothingMode.AntiAlias;
             int x=r.X+S(11),y=r.Y+r.Height/2;
-            if(badge)
+            if(publisher)
+            {
+                UI.Text(g,value,Face(r.Width<S(148)?9:9.5f),Ink,new Rectangle(r.X+S(6),r.Y,r.Width-S(10),r.Height));
+            }
+            else if(badge)
             {
                 Color color=grid==logGrid ? (value=="Intervento"?UI.Accent:value=="Nota"?UI.Lilac:UI.Cyan) :
                     CategoryColor(value);

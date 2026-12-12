@@ -133,6 +133,9 @@ namespace DialEX
             {
                 if(p.Name=="MsMpEng")p.Name="explorer";
                 if(p.Name=="Battle.net")p.Name="UtilityDemo";
+                p.PeakRamMiB=p.Name=="blender"?(p.MaxCount>1?6400:898):p.Name=="explorer"?244:137;
+                p.ReadMiBs=p.Name=="UtilityDemo"?7.25:p.Name=="blender"?2.5:0.25;
+                p.WriteMiBs=p.Name=="UtilityDemo"?1.5:0.125;
                 bool os=p.Name=="explorer";
                 string publisher=os?"Microsoft Windows":p.Name=="blender"?"Blender Foundation":p.Name=="codex"?"OpenAI":"Microsoft Corporation";
                 string path=os?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows),"explorer.exe") :
@@ -141,6 +144,83 @@ namespace DialEX
                     Status=p.Name=="UtilityDemo" || p.IsSelf?"Unsigned":"Valid",
                     Publisher=publisher,FinalPath=path,FileId="demo",MicrosoftRoot=os || p.Name=="pwsh"});
             }
+        }
+
+        static void Resources(string folder)
+        {
+            const long mb=1048576;
+            var a=new Sample {Time=100000000,Free=1,Commit=95,Idle=0};
+            var b=new Sample {Time=110000000,Free=9,Commit=60,Idle=10000000};
+            var c=new Sample {Time=140000000,Free=10,Commit=40,Idle=40000000};
+            foreach(var sample in new[]{a,b,c})
+            {
+                Put(sample,90,0,"demo",1,1000);
+                Put(sample,91,0,"demo",2,1000);
+                foreach(var p in sample.Procs.Values){p.ReadBytes=p.WriteBytes=0;}
+            }
+            a.Procs[90].RamBytes=60*mb; a.Procs[91].RamBytes=40*mb;
+            b.Procs[90].RamBytes=5*mb; b.Procs[91].RamBytes=80*mb;
+            c.Procs[90].RamBytes=55*mb; c.Procs[91].RamBytes=30*mb;
+            b.Procs[90].ReadBytes=3*mb; b.Procs[91].WriteBytes=mb;
+            c.Procs[90].ReadBytes=4*mb; c.Procs[91].WriteBytes=2*mb;
+            Put(a,92,0,"old",10,0);
+            a.Procs[92].ReadBytes=900*mb;
+            Put(b,92,0,"new",105000000,0);
+            b.Procs[92].ReadBytes=8*mb; b.Procs[92].WriteBytes=0;
+            Put(b,93,0,"reset",100000001,0);
+            b.Procs[93].ReadBytes=2*mb; b.Procs[93].WriteBytes=0;
+            Put(c,93,0,"reset",100000001,0);
+            c.Procs[93].ReadBytes=mb; c.Procs[93].WriteBytes=0;
+            a.Disks["A"]=new DiskSample {Time=1,Idle=0,Ops=0,Latency=0,Freq=10000000};
+            b.Disks["A"]=new DiskSample {Time=10000001,Idle=8000000,Ops=2,Latency=20000,Freq=10000000};
+            c.Disks["A"]=new DiskSample {Time=40000001,Idle=14000000,Ops=10,Latency=420000,Freq=10000000};
+            a.Disks["B"]=new DiskSample {Time=1,Idle=0};
+            b.Disks["B"]=new DiskSample {Time=1,Idle=0};
+            c.Disks["B"]=new DiskSample {Time=2,Idle=-1};
+            var report=new Report {Logical=1,Memory=16};
+            var analyzer=new Analyzer(report,99);
+            analyzer.Add(a,b);analyzer.Add(b,c);analyzer.Finish();
+            var main=report.Processes.Single(p=>p.Name=="demo");
+            Check(main.PeakRamMiB==100 && main.MaxCount==2,"Picco aggregato delle istanze simultanee, compreso il primo campione");
+            Check(report.Free==1 && report.Commit==95 && report.Actions.Any(s=>s.Contains("demo")),"Minimo di RAM e massimo di memoria impegnata fin dalla prima lettura");
+            Check(main.ReadMiBs==1 && main.WriteMiBs==0.5 && main.IoMiBs==1.5,"I/O medio pesato su intervalli di durata diversa");
+            Check(report.InitialFree==1 && report.Points.All(t=>t.Other==0) && new Measurement().Other<0,
+                "Il grafico della RAM include la prima misura e quello senza agenti distingue le letture assenti");
+            var ended=report.Processes.Single(p=>p.Name=="new");
+            Check(ended.ReadMiBs==2 && ended.Mean==0 && ended.Live.Count==0,"PID riutilizzato e processo con solo I/O uscito prima della fine");
+            var reset=report.Processes.Single(p=>p.Name=="reset");
+            Check(reset.ReadMiBs==-1 && reset.IoMiBs==-1 && reset.WriteMiBs==0 && reset.PeakRamMiB==-1,"Reset del contatore e memoria assente distinti dallo zero");
+            Check(report.Drives.Count==1 && report.Disk==65 && report.Drives.Single().LatencyMs==4.2,
+                "Attività pesata sul tempo, latenza pesata sui trasferimenti, basi non valide scartate");
+            Check(WindowsProbe.Counter(null)<0 && WindowsProbe.Counter(DBNull.Value)<0 && WindowsProbe.Counter(0)==0,
+                "Letture WMI nulle non interpretate come zero");
+            var entries=new[]{main,reset,ended};
+            Check(MainWindow.OrderProcesses(entries,5,true).First()==ended && MainWindow.OrderProcesses(entries,5,false).Last()==reset &&
+                MainWindow.OrderProcesses(entries,4,false).First()==main,"Ordinamento delle risorse numerico con valori assenti in coda");
+            Check(App.Ram(2048)=="2 GiB" && App.Rate(0.5)=="512 KiB/s" && App.Rate(-1)=="n.d.","Unità di misura leggibili");
+            var data=new System.Web.Script.Serialization.JavaScriptSerializer();
+            var legacy=data.Deserialize<Work>("{\"Name\":\"old\",\"Mean\":8}");
+            Check(legacy.PeakRamMiB==-1 && legacy.IoMiBs==-1 && data.Deserialize<Work>(data.Serialize(main)).IoMiBs==1.5,
+                "Cronologia senza misure inventate e nuovo formato rileggibile");
+            var html=Html.Render(report,null);
+            Check(html.Contains("RAM privata di picco") && html.Contains("Senza agenti") && html.Contains("512 KiB/s") &&
+                html.Contains("1,5 MiB/s"),"Rapporto risorse con e senza agenti, lettura e scrittura");
+            report.Disk=95; report.Drives[0].Busy=95;
+            report.Interpret();
+            Check(report.Actions.Any(text=>text.Contains("4,2 ms") && text.Contains("new") && text.Contains("rete")),
+                "La diagnosi distingue latenza del disco e attività I/O del processo");
+            string test=Path.Combine(folder,"impronta.txt");
+            File.WriteAllBytes(test,new byte[]{97,98,99});
+            var source=new Work {VerifiedPath=test};
+            using(var f=File.OpenRead(test))source.FileId=FileCheck.Identity(f.SafeFileHandle);
+            string hash=FileFingerprint.Compute(source);
+            Check(hash=="BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD" &&
+                FileFingerprint.Matches(hash,hash.ToLowerInvariant()) && !FileFingerprint.Matches(hash,"000"),
+                "SHA-256 locale e confronto con un valore di riferimento");
+            File.AppendAllText(test,"def");
+            bool stopped=false;
+            try { FileFingerprint.Compute(source); } catch(IOException){ stopped=true; }
+            Check(stopped,"Impronta interrotta se il file è cambiato");
         }
 
         static void Timing()
@@ -187,6 +267,16 @@ namespace DialEX
                     Check(Children<Button>(win).Single(b=>b.Text=="Termina processo…").Enabled,"Comando disponibile sulla riga della nuova scansione");
                 }
                 Capture(win,name);
+                if(fresh!=null)
+                {
+                    for(int i=1;i<=3;i++)
+                    {
+                        win.SelectMetric(i);
+                        Capture(win,"grafico-"+i);
+                    }
+                    win.SelectMetric(0);
+                    Check(Children<Panel>(win).Any(c=>c.AccessibleName=="Grafico · Utilizzo CPU"),"Quattro grafici nella scheda Analisi");
+                }
                 if(fresh!=null || temperatures!=null)
                 {
                     var chart=(Control)typeof(MainWindow).GetField(fresh!=null?"analysisChart":"chart",
@@ -244,7 +334,20 @@ namespace DialEX
                     using(var old=win.EvidenceDialog(candidate,false))
                         Check(!Children<Button>(old).Single(c=>c.Text=="Mostra file").Enabled &&
                             !Children<Button>(old).Single(c=>c.Text=="Controlla con antivirus").Enabled,"Nessun percorso attivo dalla cronologia");
+                    var query=Children<TextBox>(win).Single(c=>c.Visible);
+                    query.Text="nessuna-corrispondenza";
+                    Check(reviews.Rows.Count==0 && !Children<Button>(win).Single(b=>b.Text=="Dettagli").Enabled,
+                        "Nessuna azione sulla selezione di una ricerca vuota");
+                    query.Text="utiliTY";
+                    Check(reviews.Rows.Count==1,"Ricerca per nome e filtro per categoria combinati");
+                    query.Clear();
                     win.SetProcessFilter(App.Other);
+                    win.SortProcesses(5);
+                    Check(((Work)reviews.Rows[0].Tag).Name=="UtilityDemo" && reviews.SelectedRows.Count==0,
+                        "Ordine per I/O senza preselezionare un processo");
+                    query.Text="founDAtion";
+                    Check(reviews.Rows.Count==1 && ((Work)reviews.Rows[0].Tag).Name=="blender","Ricerca per editore");
+                    query.Clear();
                     Check(Children<DataGridView>(win).Single(c=>c.Visible).Rows.Cast<DataGridViewRow>().All(
                         row=>((Work)row.Tag).Group==App.Other),"Filtro della tabella compatta per origine");
                 }
@@ -507,6 +610,7 @@ namespace DialEX
                 var r=Fixture();
                 Timing();
                 VerifyCategories();
+                Resources(j.Root);
                 r.Info.Add("<script>alert('test')</script>");
                 j.Save(r,null);
                 string html=File.ReadAllText(j.HtmlPath(r));
@@ -539,7 +643,10 @@ namespace DialEX
                 r.Processes[0].Peak=81;
                 r.Points.Clear();
                 double[] series={98,96,98,97,96,90,81,98,99,99.7,96,97,93,92,95,98,97,94,99,97,96,95,92,69,93,98,99,97,99,98};
-                for(int k=0;k<series.Length;k++)r.Points.Add(new Measurement { Seconds=k+1,Cpu=series[k] });
+                r.InitialFree=15;
+                for(int k=0;k<series.Length;k++)r.Points.Add(new Measurement { Seconds=k+1,Cpu=series[k],
+                    Other=17.5+5*Math.Sin(k*Math.PI/5),FreeGiB=12+Math.Abs(Math.Cos(k*Math.PI/10))*3,
+                    Disk=k==12?-1:10+6*Math.Cos(k*Math.PI/5) });
                 r.Cpu=App.Round(series.Average());
                 r.Processes[0].Mean+=r.Cpu-95;
                 r.Child+=r.Cpu-95;

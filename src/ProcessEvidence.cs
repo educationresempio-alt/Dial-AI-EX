@@ -30,7 +30,7 @@ namespace DialEX
             int count=current.Processes.Count(p=>p.Category==ProcessCategory.Review);
             reviewOnly.Active=selectedFilter==ProcessCategory.Review;
             reviewOnly.Enabled=count>0;
-            reviewOnly.Text=width<820?count.ToString():"Da verificare · "+count;
+            reviewOnly.Text=width<920?count.ToString():"Da verificare · "+count;
             reviewOnly.AccessibleDescription=count+" righe da verificare";
             reviewOnly.Invalidate();
         }
@@ -117,7 +117,7 @@ namespace DialEX
         internal Form EvidenceDialog(Work work,bool live)
         {
             var form=new Form {Text="Dettagli del file · "+App.Name, Font=Font,BackColor=UI.Canvas,
-                AutoScaleMode=AutoScaleMode.None,FormBorderStyle=FormBorderStyle.FixedDialog,ClientSize=new Size(S(682),S(498)),
+                AutoScaleMode=AutoScaleMode.None,FormBorderStyle=FormBorderStyle.FixedDialog,ClientSize=new Size(S(682),S(543)),
                 MaximizeBox=false,MinimizeBox=false,ShowInTaskbar=false,StartPosition=FormStartPosition.CenterParent};
             UI.Dark(form);
             string category=work.Category??ProcessCategory.Legacy;
@@ -140,32 +140,40 @@ namespace DialEX
                 string value=string.IsNullOrEmpty(values[i])?ProcessCategory.Missing:values[i];
                 Place(LabelOn(evidence,value,10,Ink),152,64+i*33,476,27);
             }
+            var use=LabelOn(form,"CPU "+App.Pc(work.Mean)+"   ·   Picco "+App.Pc(work.Peak)+"   ·   RAM max "+App.Ram(work.PeakRamMiB)+
+                "   ·   Istanze max "+work.MaxCount,10,Ink,true);
+            Place(use,20,270,642,23);
+            var io=LabelOn(form,"Lettura "+App.Rate(work.ReadMiBs)+"   ·   Scrittura "+App.Rate(work.WriteMiBs)+"   ·   File, rete e dispositivi",10,UI.Cyan);
+            Place(io,20,293,642,23);
             bool available=live && !string.IsNullOrEmpty(work.VerifiedPath);
             string path=available?work.VerifiedPath:!live?"Percorso non salvato nello storico. Ripeti la scansione per individuare il file.":
                 "Percorso locale non disponibile per questo processo.";
-            Place(LabelOn(form,"File sul PC",9.5f,Muted,true),21,274,635,23);
+            Place(LabelOn(form,"File sul PC",9.5f,Muted,true),21,319,635,23);
             var address=new TextBox {BackColor=UI.Canvas,ForeColor=Ink,Font=Face(10),ReadOnly=true,
                 BorderStyle=BorderStyle.None,Multiline=true,Text=path,ScrollBars=ScrollBars.Vertical,AccessibleName="Percorso locale"};
             UI.Scroll(address);
             form.Controls.Add(address);
-            Place(address,24,301,634,47);
+            Place(address,24,346,634,47);
             string note="La firma da sola non esclude un malware. "+
                 (available?"«Controlla con antivirus» invia il contenuto di questo file al provider AMSI del PC, previa conferma. Puoi anche usare «Mostra file» e avviare l’analisi dal menu del tasto destro.":
                 "Se hai dubbi, avvia una scansione con l’antivirus del PC. Dial EX non rimuove file e non chiude processi in automatico.");
             var response=LabelOn(form,note,10,Muted);
-            Place(response,20,351,641,77);
+            Place(response,20,396,641,77);
             string scan=current==null?"":current.Id;
             var check=ButtonOn(form,"Controlla con antivirus",ActionStyle.Primary,"search",async delegate(object sender,EventArgs e)
             {
                 await CheckFile(form,work,scan,(Button)sender,response);
             });
             check.Enabled=available && !string.IsNullOrEmpty(work.FileId);
-            Place(check,20,440,224,39);
+            Place(check,20,485,224,39);
             var reveal=ButtonOn(form,"Mostra file",ActionStyle.Normal,"folder",delegate { Safe(()=>RevealFile(work.VerifiedPath)); });
             reveal.Enabled=available;
-            Place(reveal,257,440,148,39);
+            Place(reveal,257,485,148,39);
+            var hash=ButtonOn(form,"SHA-256",ActionStyle.Normal,null,delegate {Safe(()=>ShowFingerprint(form,work));});
+            hash.Enabled=check.Enabled;
+            Place(hash,418,485,115,39);
             var done=ButtonOn(form,"Chiudi",ActionStyle.Normal,null,delegate {form.Close();});
-            Place(done,546,440,115,39);
+            Place(done,546,485,115,39);
             form.CancelButton=done;
             form.Shown+=delegate { done.Focus(); };
             return form;

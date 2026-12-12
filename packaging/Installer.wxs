@@ -1,6 +1,6 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="Dial EX" Manufacturer="Dial EX"
-           Version="2.1.0" Language="1040" Codepage="1252" Scope="perUser"
+           Version="2.2.0" Language="1040" Codepage="1252" Scope="perUser"
            InstallerVersion="500" UpgradeCode="8FA19A14-3FE8-4BB9-B500-87F7D18568C7">
     <SummaryInformation Description="Dial EX" />
     <MajorUpgrade DowngradeErrorMessage="È già installata una versione più recente di Dial EX." />

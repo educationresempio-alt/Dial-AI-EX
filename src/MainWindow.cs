@@ -24,6 +24,11 @@ namespace DialEX
         DialButton inspect,categoryFilter,reviewOnly;
         const string AllCategories="Tutte le categorie";
         string selectedFilter=AllCategories;
+        readonly DialInput processQuery=new DialInput();
+        PanelEx processSearch;
+        Label noProcesses;
+        int sortColumn=3;
+        bool descending=true;
         readonly DialInput note=new DialInput(), searchLog=new DialInput(), searchHistory=new DialInput();
         readonly PanelEx[] cards=new PanelEx[4];
         readonly Dictionary<string,Font> fonts=new Dictionary<string,Font>();
@@ -188,11 +193,13 @@ namespace DialEX
             {
                 int k=i;
                 var card=cards[i]=new PanelEx(true);
+                card.Cursor=Cursors.Hand;
+                card.Click+=delegate { SelectMetric(k); };
                 card.Paint+=delegate(object o,PaintEventArgs e){PaintMetric(e.Graphics,card,k);};
                 a.Controls.Add(card);
             }
             a.Controls.AddRange(new Control[]{analysisChart,resultBox,processesBox});
-            analysisChart.Paint+=DrawCpu;
+            analysisChart.Paint+=DrawMetric;
             FollowChart(analysisChart);
             resultBox.Paint+=PaintDiagnosis;
             resultTitle=LabelOn(resultBox,"",12,Ink,true);
@@ -213,7 +220,32 @@ namespace DialEX
             inspect=ButtonOn(processesBox,"Dettagli",ActionStyle.Normal,"info",delegate {Safe(ShowEvidence);});
             tip.SetToolTip(inspect,"Controlla la firma del file, la posizione e il motivo della classificazione.");
             inspect.Enabled=false;
-            processes=Grid(processesBox,"Processo|23","Categoria|21","Editore / origine|21","CPU media|17","Picco|9","Istanze|9");
+            processSearch=Field(processesBox,processQuery,"Cerca",true);
+            processQuery.AccessibleName="Cerca processi";
+            tip.SetToolTip(processQuery,"Cerca per programma, editore, categoria o origine (Ctrl+F). Esc cancella la ricerca.");
+            processQuery.TextChanged+=delegate {ShowProcesses();};
+            processQuery.KeyDown+=delegate(object sender,KeyEventArgs e)
+            {
+                if(e.KeyCode==Keys.Escape){processQuery.Clear(); e.SuppressKeyPress=true;}
+            };
+            processes=Grid(processesBox,"Processo|17","Categoria|16","Editore / origine|19","CPU|14","RAM max|11","I/O|11","Picco|7","Istanze|7");
+            processes.ScrollBars=ScrollBars.Vertical;
+            var help=new[]{"Nome del programma","Categoria del file","Editore verificato oppure gruppo di avvio",
+                "CPU media sul totale del PC","Picco della RAM privata residente","Media delle letture e scritture, inclusi file, rete e dispositivi",
+                "Picco di CPU","Numero massimo di istanze simultanee"};
+            for(int i=0;i<help.Length;i++)
+            {
+                processes.Columns[i].SortMode=DataGridViewColumnSortMode.Programmatic;
+                processes.Columns[i].ToolTipText=help[i]+". Fai clic per ordinare.";
+            }
+            processes.ColumnHeaderMouseClick+=delegate(object sender,DataGridViewCellMouseEventArgs e)
+            {
+                if(e.ColumnIndex>=0 && e.Button==MouseButtons.Left)SortProcesses(e.ColumnIndex);
+            };
+            noProcesses=LabelOn(processesBox,"Nessun processo trovato. Cambia la ricerca o il filtro.",10,Muted);
+            noProcesses.TextAlign=ContentAlignment.MiddleCenter;
+            noProcesses.BackColor=UI.Surface;
+            noProcesses.BringToFront();
             processes.CellDoubleClick+=delegate(object o,DataGridViewCellEventArgs e){if(e.RowIndex>=0)Safe(ShowEvidence);};
             manage=ButtonOn(processesBox,"Termina processo…",ActionStyle.Outline,"off",delegate { Safe(ManageProcess); });
             manage.Enabled=false;
@@ -315,20 +347,30 @@ namespace DialEX
             Place(openReport,16,chartH-48,164,34);
             int startY=y+chartH+spacing, remain=height-startY-(height<545?0:30);
             Place(processesBox,0,startY,width,remain);
-            bool compact=width<840;
-            Place(context,16,9,compact?128:151,38);
-            Place(reviewOnly,compact?139:161,10,Math.Min(158,width-(compact?662:684)),35);
+            bool compact=width<920;
+            int searchStart=width<810?86:compact?217:302;
+            Place(context,13,9,width<810?0:123,38);
+            Place(reviewOnly,width<810?14:139,10,compact?63:151,35);
+            Place(processSearch,searchStart,10,width-524-searchStart,35);
+            processQuery.AccessibleName=width-524-searchStart<143?"Cerca":"Cerca processi";
             Place(categoryFilter,width-514,10,189,35);
             Place(inspect,width-315,10,103,35);
             Place(manage,width-202,10,186,35);
-            processes.Columns[5].ToolTipText="Numero massimo di istanze simultanee";
-            processes.Columns[5].MinimumWidth=S(75);
-            processes.Columns[4].MinimumWidth=S(62);
-            processes.Columns[1].MinimumWidth=S(137);
-            processes.ColumnHeadersDefaultCellStyle.Padding=new Padding(S(compact?5:10),0,0,0);
-            processes.DefaultCellStyle.Padding=new Padding(S(compact?5:10),S(7),S(3),S(7));
+            processes.Columns[7].Visible=width>=950;
+            processes.Columns[6].Visible=width>=905;
+            processes.Columns[1].MinimumWidth=S(132);
+            processes.Columns[3].MinimumWidth=S(86);
+            processes.Columns[4].MinimumWidth=S(99);
+            processes.Columns[5].MinimumWidth=S(99);
+            processes.Columns[6].MinimumWidth=S(65);
+            processes.Columns[7].MinimumWidth=S(73);
+            processes.Columns[2].HeaderText=compact?"Origine":"Editore / origine";
+            processes.ColumnHeadersDefaultCellStyle.Padding=new Padding(S(5),0,0,0);
+            processes.DefaultCellStyle.Padding=new Padding(S(5),S(7),S(2),S(7));
+            processes.DefaultCellStyle.Font=Face(compact?9:9.5f);
             ReviewCount(width);
             Place(processes,10,54,width-20,remain-65);
+            Place(noProcesses,11,90,width-22,remain-104);
             Place(compare,0,height-27,width,height<545?0:27);
 
             Place(preview,0,0,width,height);
@@ -473,12 +515,12 @@ namespace DialEX
             string[] values={App.Pc(r.Cpu),App.Pc(r.Other),App.Gb(r.Free),App.Pc(r.Disk)};
             for(int i=0;i<4;i++)
             {
-                tip.SetToolTip(cards[i],hints[i]);
+                tip.SetToolTip(cards[i],hints[i]+". Clic per il grafico · Alt+"+(i+1));
                 cards[i].AccessibleName=hints[i]+" "+values[i];
                 cards[i].AccessibleRole=AccessibleRole.StaticText;
                 cards[i].Invalidate();
             }
-            analysisChart.AccessibleName="CPU media "+values[0]+", picco "+App.Pc(r.Peak);
+            SelectMetric(0);
             resultTitle.Text=r.Finding;
             resultText.Text=r.Actions.FirstOrDefault()??"Apri il rapporto per i dettagli.";
             tip.SetToolTip(resultText,string.Join("\n",r.Actions.Concat(r.Warnings)));
@@ -488,7 +530,43 @@ namespace DialEX
             compare.Text=r.Compare(index>=0 && index+1<saved.Count?saved[index+1]:null);
             tip.SetToolTip(compare,compare.Text);
             selectedFilter=AllCategories;
+            sortColumn=3; descending=true;
+            if(processQuery.TextLength>0)processQuery.Clear();else ShowProcesses();
+        }
+        protected override bool ProcessCmdKey(ref Message msg,Keys keyData)
+        {
+            if(selected==0 && current!=null && (keyData&Keys.Modifiers)==Keys.Alt)
+            {
+                int index=(int)(keyData&Keys.KeyCode)-(int)Keys.D1;
+                if(index>=0 && index<4) { SelectMetric(index);return true; }
+            }
+            if(keyData==(Keys.Control|Keys.F))
+            {
+                TextBox search=selected==0 && current!=null?processQuery:selected==1?searchLog:selected==2?searchHistory:null;
+                if(search!=null){search.Focus();search.SelectAll();return true;}
+            }
+            return base.ProcessCmdKey(ref msg,keyData);
+        }
+        internal void SortProcesses(int column)
+        {
+            descending=column==sortColumn?!descending:column>=3;
+            sortColumn=column;
             ShowProcesses();
+        }
+        static string DisplayOrigin(Work p)
+        {
+            return p.Group==App.Other ? (string.IsNullOrEmpty(p.Publisher)?"—":p.Publisher) : p.Group;
+        }
+        internal static IOrderedEnumerable<Work> OrderProcesses(IEnumerable<Work> rows,int column,bool reverse)
+        {
+            if(column<=2)
+            {
+                Func<Work,string> text=p=>column==0?p.Name:column==1?p.Category:DisplayOrigin(p);
+                return (reverse?rows.OrderByDescending(text,StringComparer.CurrentCultureIgnoreCase):
+                    rows.OrderBy(text,StringComparer.CurrentCultureIgnoreCase)).ThenByDescending(p=>p.Mean);
+            }
+            Func<Work,double> value=p=>column==3?p.Mean:column==4?p.PeakRamMiB:column==5?p.IoMiBs:column==6?p.Peak:p.MaxCount;
+            return rows.OrderBy(p=>value(p)<0).ThenBy(p=>reverse?-value(p):value(p)).ThenBy(p=>p.Name);
         }
         void ShowProcesses()
         {
@@ -497,17 +575,28 @@ namespace DialEX
             try
             {
                 processes.Rows.Clear();
-                foreach(var p in current.Processes.Where(t=>MatchesProcess(t,selectedFilter)))
+                string q=processQuery.Text.Trim();
+                var matching=current.Processes.Where(t=>MatchesProcess(t,selectedFilter) &&
+                    Match(t.Name+" "+t.Publisher+" "+t.Group+" "+t.Category,q));
+                foreach(var p in OrderProcesses(matching,sortColumn,descending))
                 {
-                    string origin=p.Group==App.Other ? (string.IsNullOrEmpty(p.Publisher)?"—":p.Publisher) : p.Group;
-                    int index=processes.Rows.Add(p.Name,p.Category??ProcessCategory.Legacy,origin,App.Pc(p.Mean),App.Pc(p.Peak),p.MaxCount);
+                    int index=processes.Rows.Add(p.Name,p.Category??ProcessCategory.Legacy,DisplayOrigin(p),App.Pc(p.Mean),
+                        App.Ram(p.PeakRamMiB),App.Rate(p.IoMiBs),App.Pc(p.Peak),p.MaxCount);
                     var row=processes.Rows[index];
                     row.Tag=p;
                     row.Cells[1].ToolTipText=p.Reason;
+                    row.Cells[3].ToolTipText="Picco CPU "+App.Pc(p.Peak)+" · fino a "+p.MaxCount+" istanze";
+                    row.Cells[4].ToolTipText="Picco della RAM privata · "+App.Ram(p.PeakRamMiB);
+                    row.Cells[4].Style.ForeColor=UI.Lilac;
+                    row.Cells[5].ToolTipText="Lettura "+App.Rate(p.ReadMiBs)+" · scrittura "+App.Rate(p.WriteMiBs)+" · inclusi rete e dispositivi";
+                    row.Cells[5].Style.ForeColor=UI.Cyan;
                     row.Cells[2].ToolTipText=p.Group+" · "+(string.IsNullOrEmpty(p.Publisher)?"Editore non disponibile":p.Publisher);
                     row.Cells[0].ToolTipText=p.Name+" · "+(p.Location??ProcessCategory.Missing);
                 }
-                context.Text="Processi   ·   "+processes.RowCount;
+                foreach(DataGridViewColumn col in processes.Columns)
+                    col.HeaderCell.SortGlyphDirection=col.Index!=sortColumn?SortOrder.None:descending?SortOrder.Descending:SortOrder.Ascending;
+                noProcesses.Visible=processes.RowCount==0;
+                context.Text="Processi · "+processes.RowCount;
                 categoryFilter.Text=selectedFilter;
                 ReviewCount((int)(processesBox.Width/scale));
                 processes.ClearSelection();UpdateManage();

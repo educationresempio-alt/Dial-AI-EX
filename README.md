@@ -2,7 +2,7 @@
 
 Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, distingue i processi avviati da ChatGPT e Codex e permette di chiudere una singola istanza dopo la conferma. Il registro conserva le prove e gli interventi.
 
-[Scarica la versione 2.1.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.1.0) · [Registro tecnico](docs/INTERVENTI.md)
+[Scarica la versione 2.2.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.2.0) · [Registro tecnico](docs/INTERVENTI.md)
 
 ![Schermata di analisi con dati simulati](docs/anteprima.png)
 
@@ -21,7 +21,7 @@ Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, d
 
 Dial EX è il nuovo nome di Scopri Rallentamento EX. L’installer aggiorna la versione precedente e sostituisce il collegamento nel menu Start. I vecchi rapporti HTML conservano la grafica originale. I nuovi rapporti usano il tema scuro e uno stile chiaro per la stampa.
 
-La versione 2.1.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 2.0.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
+La versione 2.2.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 2.1.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
 
 | File della release | Uso |
 |---|---|
@@ -52,10 +52,19 @@ Per la CPU hanno precedenza il sensore Package e la temperatura del die. Per la 
 ## Come verificare un rallentamento
 
 1. Apri **Analisi**, scegli 30 o 60 secondi e premi **Avvia scansione**. Continua a lavorare durante la misura.
-2. Osserva la CPU media e il picco, la RAM minima disponibile e l’attività media del disco più occupato. Passa il puntatore sul grafico per leggere il valore della CPU in un intervallo. Il filtro **Fuori dagli agenti** lascia visibile il carico complessivo nelle schede superiori.
+2. Osserva la CPU media e il picco, la RAM minima disponibile e l’attività media del disco più occupato. Seleziona un quadrante o premi **Alt+1** per la CPU totale, **Alt+2** per la CPU senza agenti e Dial EX, **Alt+3** per la RAM disponibile o **Alt+4** per il disco più attivo in ciascun intervallo. Passa il puntatore sul grafico per leggere il valore. Il filtro **Fuori dagli agenti** lascia visibile il carico complessivo nelle schede superiori.
 3. Apri **Rapporto HTML** per il grafico, i dischi, la memoria impegnata, le voci di avvio, la GPU e una selezione di eventi di sistema. Funziona anche senza connessione.
 4. In **Registro** annota l’osservazione, l’intervento eseguito o il ripristino. Puoi cercare per data, tipo o testo. L’app registra in automatico verifiche, avvisi, proposte ed esiti delle scansioni. Devi annotare tu le modifiche apportate fuori dall’app.
 5. Ripeti la stessa prova con una sola variabile diversa. **Cronologia** mostra le ultime 100 scansioni. Cerca per data o risultato e scegli **Mostra analisi**. Il confronto con la precedente indica la variazione in punti percentuali.
+
+## Come trovare il programma che pesa di più
+
+La [guida Microsoft alle prestazioni di Windows](https://support.microsoft.com/it-it/windows/experience/performance-optimization/tips-to-improve-pc-performance-in-windows) suggerisce di controllare insieme CPU, memoria e disco. Se il PC rallenta, apri **Analisi** e scegli **Fuori dagli agenti** per concentrarti sulle applicazioni e sui servizi rimasti.
+
+- Fai clic sull’intestazione **CPU**, **RAM max** o **I/O** per ordinare i gruppi. Ripeti per invertire l’ordine. I dati mancanti restano in fondo. Con **Ctrl+F** cerca un nome, un editore, una categoria o un’origine. **Esc** nel campo cancella la ricerca.
+- **RAM max** è il picco di [memoria fisica privata](https://learn.microsoft.com/en-us/windows/win32/memory/memory-performance-information) del gruppo. Per ogni campione Dial EX somma le istanze attive insieme, poi tiene il valore più alto. Confrontalo con il minimo di RAM disponibile.
+- **I/O** indica la velocità media di lettura e scrittura sull’intera scansione, per esempio in MiB/s. **Dettagli** mostra le due direzioni separatamente. I [contatori di processo di Windows](https://learn.microsoft.com/en-us/previous-versions/aa394323%28v%3Dvs.85%29) comprendono anche rete e dispositivi. Per valutare un possibile problema di disco, confronta l’I/O con il tempo di attività e la latenza del disco e ripeti la misura quando il lavoro in corso è terminato.
+- Nel rapporto HTML confronta **Tutti i gruppi** e **Senza agenti** per vedere chi ha usato più CPU, RAM e I/O. Entrambi i riepiloghi escludono Dial EX. Nella tabella puoi combinare **Solo da verificare** e **Senza agenti** anche offline. Per ottenere le nuove misure sui programmi presenti in un vecchio rapporto, esegui una nuova scansione.
 
 ## Come controllare un processo
 
@@ -76,6 +85,8 @@ Avvia una nuova scansione e seleziona **Da verificare**. Apri **Dettagli** per l
 | Dati precedenti | La scansione salvata non contiene informazioni sulla firma. Per ottenerle serve una nuova scansione. |
 
 La categoria descrive le prove disponibili sul file al momento della scansione. **Un file senza firma non dimostra un’infezione e una firma valida non esclude un malware.** La verifica locale usa [WinVerifyTrust](https://learn.microsoft.com/en-us/windows/win32/api/wintrust/nf-wintrust-winverifytrust), le firme incorporate e i cataloghi presenti sul PC. Il programma non richiede verifiche di revoca online. La classificazione riguarda il file su disco e lascia inalterate le protezioni sulla chiusura dei processi.
+
+**Dettagli → SHA-256** calcola localmente l’impronta dell’eseguibile della scansione corrente. Incolla le 64 cifre esadecimali pubblicate dall’editore per la stessa versione e confrontale. Puoi annullare il calcolo o copiare il risultato. Una corrispondenza con un [hash SHA-256 di riferimento](https://learn.microsoft.com/it-it/powershell/module/microsoft.powershell.utility/get-filehash) aiuta a verificare l’integrità del file. La sicurezza dipende anche dall’affidabilità della fonte.
 
 **Controlla con antivirus** richiede conferma per un solo file locale della scansione corrente, fino a 64 MiB. Dial EX ricontrolla l’identità e i metadati del file prima di passarne il contenuto al [provider antimalware AMSI di Windows](https://learn.microsoft.com/en-us/windows/win32/api/amsi/nf-amsi-amsiscanbuffer). Registra nome ed esito nel registro locale. Il controllo può risultare indisponibile o non conclusivo. Per approfondire, usa **Mostra file** e avvia l’analisi dal menu del tasto destro, come illustrato nella [guida Microsoft](https://support.microsoft.com/it-it/windows/experience/scan-an-item-with-windows-security). La scansione delle prestazioni non avvia il controllo AMSI.
 

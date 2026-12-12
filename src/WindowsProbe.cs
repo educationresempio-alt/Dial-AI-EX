@@ -13,13 +13,24 @@ namespace DialEX
     internal sealed class WindowsProbe
     {
         readonly Report report;
+        bool processDetails=true;
         bool memoryOK = true, diskOK = true, queueOK = true;
         readonly HashSet<int> serviceIds=new HashSet<int>();
         long serviceSnapshot;
 
         public WindowsProbe(Report r) { report = r; }
 
-        static long Num(ManagementBaseObject o, string prop) { return Convert.ToInt64(o[prop], CultureInfo.InvariantCulture); }
+        internal static long Counter(object value)
+        {
+            if(value==null || value==DBNull.Value)return -1;
+            return Convert.ToInt64(value,CultureInfo.InvariantCulture);
+        }
+        static long Num(ManagementBaseObject o,string prop)
+        {
+            long n=Counter(o[prop]);
+            if(n<0)throw new InvalidOperationException("Contatore mancante · "+prop);
+            return n;
+        }
 
         static void Read(string query, Action<ManagementObject> visit, int timeoutSeconds = 12)
         {
@@ -109,49 +120,75 @@ namespace DialEX
             }
         }
 
-        Sample ReadCounters()
+        void Processes(Sample s)
         {
-            var s = new Sample();
-            Read("SELECT Name,IDProcess,CreatingProcessID,ElapsedTime,Timestamp_Sys100NS,PercentProcessorTime FROM Win32_PerfRawData_PerfProc_Process", o =>
+            string fields="Name,IDProcess,CreatingProcessID,ElapsedTime,Timestamp_Sys100NS,PercentProcessorTime";
+            if(processDetails)fields+=",WorkingSetPrivate,IOReadBytesPersec,IOWriteBytesPersec";
+            Read("SELECT "+fields+" FROM Win32_PerfRawData_PerfProc_Process",o=>
             {
-                string name = Convert.ToString(o["Name"]);
-                if (name == "_Total") return;
-                int id = (int)Num(o, "IDProcess");
-                if (id == 0)
+                string name=Convert.ToString(o["Name"]);
+                if(name=="_Total")return;
+                int id=(int)Num(o,"IDProcess");
+                if(id==0)
                 {
-                    s.Time = Num(o, "Timestamp_Sys100NS");
-                    s.Idle = Num(o, "PercentProcessorTime");
+                    s.Time=Num(o,"Timestamp_Sys100NS");
+                    s.Idle=Num(o,"PercentProcessorTime");
                     return;
                 }
-                s.Procs[id] = new Proc { Id = id, Parent = (int)Num(o, "CreatingProcessID"), Born = Num(o, "ElapsedTime"),
-                    Name = Regex.Replace(name, @"#\d+$", ""), Ticks = Num(o, "PercentProcessorTime") };
-            }, 25);
+                var item=new Proc {Id=id, Parent=(int)Counter(o["CreatingProcessID"]), Born=Counter(o["ElapsedTime"]),
+                    Name=Regex.Replace(name,@"#\d+$",""), Ticks=Counter(o["PercentProcessorTime"])};
+                if(processDetails)
+                {
+                    item.RamBytes=Counter(o["WorkingSetPrivate"]);
+                    item.ReadBytes=Counter(o["IOReadBytesPersec"]);
+                    item.WriteBytes=Counter(o["IOWriteBytesPersec"]);
+                }
+                s.Procs[id]=item;
+            },25);
+        }
+
+        Sample ReadCounters()
+        {
+            var s=new Sample();
+            try { Processes(s); }
+            catch(ManagementException e)
+            {
+                if(!processDetails || e.ErrorCode==ManagementStatus.Timedout)throw;
+                processDetails=false;
+                report.Warn("Contatori estesi non disponibili. Misura dei processi limitata alla CPU.");
+                s=new Sample();
+                Processes(s);
+            }
             if (s.Time == 0 || s.Procs.Count == 0)
                 throw new InvalidOperationException("Windows non ha restituito i contatori CPU necessari per la scansione.");
             if (memoryOK) memoryOK = Optional("Memoria", delegate
             {
                 Read("SELECT AvailableMBytes, CommittedBytes, CommitLimit FROM Win32_PerfRawData_PerfOS_Memory", o =>
                 {
-                    s.Free = App.Round(Num(o, "AvailableMBytes") / 1024d);
-                    if (Num(o, "CommitLimit") > 0)
-                        s.Commit = App.Round(100.0 * Num(o, "CommittedBytes") / Num(o, "CommitLimit"));
+                    long free=Counter(o["AvailableMBytes"]),limit=Counter(o["CommitLimit"]),committed=Counter(o["CommittedBytes"]);
+                    if(free>=0)s.Free=App.Round(free/1024d);
+                    if(limit>0 && committed>=0)s.Commit=App.Round(100.0*committed/limit);
                 });
             });
+            if(s.Free<0 || s.Commit<0)report.Warn("Una o più letture della memoria non sono disponibili.");
             if (queueOK) queueOK = Optional("Coda CPU", delegate
             {
                 Read("SELECT ProcessorQueueLength FROM Win32_PerfRawData_PerfOS_System", o => s.Queue = Num(o, "ProcessorQueueLength"));
             });
             if (diskOK) diskOK = Optional("Dischi fisici", delegate
             {
-                Read("SELECT Name,PercentIdleTime,Timestamp_Sys100NS,DiskTransfersPersec,AvgDisksecPerTransfer,Frequency_PerfTime FROM Win32_PerfRawData_PerfDisk_PhysicalDisk", o =>
+                Read("SELECT Name,PercentIdleTime,PercentIdleTime_Base,AvgDisksecPerTransfer_Base,AvgDisksecPerTransfer,Frequency_PerfTime FROM Win32_PerfRawData_PerfDisk_PhysicalDisk", o =>
                 {
                     string name = Convert.ToString(o["Name"]);
                     if (name == "_Total") return;
-                    s.Disks[name] = new DiskSample
+                    var disk=new DiskSample
                     {
-                        Time = Num(o, "Timestamp_Sys100NS"), Idle = Num(o, "PercentIdleTime"), Ops = Num(o, "DiskTransfersPersec"),
-                        Latency = Num(o, "AvgDisksecPerTransfer"), Freq = Num(o, "Frequency_PerfTime")
+                        Time=Counter(o["PercentIdleTime_Base"]), Idle=Counter(o["PercentIdleTime"]),
+                        Ops=Counter(o["AvgDisksecPerTransfer_Base"]), Latency=Counter(o["AvgDisksecPerTransfer"]),
+                        Freq=Counter(o["Frequency_PerfTime"])
                     };
+                    if(disk.Time<0 || disk.Idle<0)report.Warn("Attività del disco non disponibile per alcune letture.");
+                    else s.Disks[name]=disk;
                 });
             });
             return s;
@@ -254,6 +291,8 @@ namespace DialEX
             step("Verificati GPU, voci di avvio ed eventi selezionati. Le letture mancanti compaiono fra gli avvisi.");
             if (report.Points.Count < 3) report.Warn("Pochi campioni. Per individuare carichi intermittenti usa almeno 30 secondi.");
             analyzer.Finish();
+            if(report.Disk<0)report.Warn("Nessuna coppia di letture valida per l’attività dei dischi.");
+            if(processDetails)step("Calcolati picchi di RAM privata e medie I/O sui dati disponibili per processo. L’I/O comprende file, rete e dispositivi.");
             progress(93,"Verifica locale delle firme dei processi…");
             ProcessCategory.Classify(report.Processes,SignatureReader.Read,token);
             step(ProcessCategory.Summary(report.Processes));

@@ -46,10 +46,22 @@ th{font-size:12px;color:var(--muted);background:var(--raised)}td:first-child,th:
 tr{break-inside:avoid}tbody tr:hover{background:var(--raised)}.bar{width:90px;background:var(--line);border-radius:4px}.bar i{display:block;height:6px;background:var(--accent);border-radius:4px}
 .categories{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.category{display:inline-block;background:var(--raised);border-radius:7px;padding:3px 8px;font-size:13px;font-weight:600;color:var(--muted)}
 .review .category,.category.review{color:var(--amber)}.system .category,.category.system{color:var(--blue)}.signed .category,.category.signed{color:var(--purple)}
-.processes :is(th,td):nth-child(-n+3){text-align:left;overflow-wrap:anywhere;min-width:9em}.processes .sub{display:block;margin-top:3px}.processes .bar{margin:5px 0 0 auto}
-#review-only{accent-color:var(--accent);margin:0 6px 0 0}label[for=review-only]{display:inline-block;cursor:pointer;padding:9px 0;font-weight:600}
-@media screen{#review-only:checked~table tbody tr:not(.review){display:none}}
-@media print{#review-only,label[for=review-only]{display:none}.processes :is(th,td):nth-child(-n+3){min-width:0}.processes :is(.sub,.category){font-size:10px}}
+.leaders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.leaders h3{margin:0 0 4px;color:var(--blue);font-size:15px}
+.leaders dl{display:grid;grid-template-columns:auto minmax(0,1fr);margin:0}.leaders dt,.leaders dd{padding:7px 0;border-bottom:1px solid var(--line)}
+.leaders dd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0;padding-left:14px;color:var(--ink);overflow-wrap:anywhere}
+.leaders dd b{white-space:nowrap}.processes table{table-layout:fixed}.processes :is(th,td){overflow-wrap:anywhere}
+.processes :is(th,td):nth-child(-n+3){text-align:left}.processes th:nth-child(2){width:23%}.processes th:nth-child(4),.processes th:nth-child(5){width:12%}.processes th:nth-child(6){width:19%}
+.processes .sub{display:block;margin-top:3px}.processes .bar{margin:5px 0 0 auto;max-width:100%}
+.processes input{accent-color:var(--accent);margin:0 6px 0 0}.processes label{display:inline-block;cursor:pointer;padding:9px 16px 9px 0;font-weight:600}
+@media screen{#review-only:checked~table tbody tr:not(.review),#without-agents:checked~table tbody tr:not(.outside){display:none}}
+@media screen and (max-width:900px){
+.leaders{grid-template-columns:1fr}.processes :is(table,tbody){display:block}.processes thead{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+.processes tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);padding:10px 0}
+.processes td{border:0;text-align:left;padding:5px}.processes td:first-child,.processes td:last-child{grid-column:1/-1}
+.processes [data-label]::before{content:attr(data-label);display:block;font-size:12px;color:var(--muted);font-weight:600}
+.processes .bar{display:none}.processes td:last-child .sub{display:inline-block;margin-left:12px}}
+@media screen and (max-width:480px){.leaders dl{display:block}.leaders dt{border:0;padding:7px 0 0}.leaders dd{padding:1px 0 7px}}
+@media print{.processes input,.processes label{display:none}.processes :is(.sub,.category),.leaders dl{font-size:10px}.leaders{gap:12px}.leaders dd{padding-left:6px}}
 li{margin:7px 0}ul{padding-left:20px;margin-bottom:0}.warn{border-left:4px solid var(--amber)}
 @media(max-width:720px){body{padding:14px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{display:none}strong{font-size:22px}h1{font-size:24px}section,article,.cards section{padding:14px}}
 @media print{:root{color-scheme:light;--base:#fff;--panel:#fff;--line:#ccd2d8;--raised:#f0f3f5;--ink:#101215;--muted:#435064;--accent:#306522;--blue:#086184;--purple:#653690;--amber:#974907}
@@ -63,7 +75,9 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
             s.Append(Card("CPU senza agenti", App.Pc(r.Other), "Esclusi ChatGPT, Codex, i loro discendenti e Dial EX"));
             s.Append(Card("RAM disponibile", App.Gb(r.Free), "Minimo su " + App.Gb(r.Memory)));
             s.Append(Card("Disco più attivo", App.Pc(r.Disk), r.Drives.Count == 0 ? "Nessun dato" : "Media · disco " + r.Drives.First().Name));
-            s.Append("</div><section><div class='row'><h2>Carico della CPU</h2><span>" + r.Points.Count + " intervalli · arancio da 85%</span></div><div class='plot'>");
+            s.Append("</div>");
+            ProcessLeaders(s,r);
+            s.Append("<section><div class='row'><h2>Carico della CPU</h2><span>" + r.Points.Count + " intervalli · arancio da 85%</span></div><div class='plot'>");
             double prev = 0;
             foreach (var p in r.Points)
             {
@@ -107,6 +121,43 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
                 "</span><span>Rapporto locale · Nessuna impostazione modificata</span></footer></body></html>");
             return s.ToString();
         }
+        static string Group(Work p)
+        {
+            return string.Equals(p.Group, "Altri processi", StringComparison.OrdinalIgnoreCase) ? App.Other : p.Group;
+        }
+        static void Leader(StringBuilder s, Work[] rows, string label, Func<Work,double> measure, Func<double,string> format)
+        {
+            var top = rows.Where(p => measure(p) >= 0).OrderByDescending(measure).FirstOrDefault();
+            s.Append("<dt>" + E(label) + "</dt><dd>");
+            if (top == null) s.Append("n.d.");
+            else
+            {
+                double value = measure(top);
+                int tied = rows.Count(p => measure(p) == value);
+                s.Append("<span>" + (value > 0 ? Detail(top.Name) : "—"));
+                if (value > 0 && tied > 1) s.Append(" (+" + (tied - 1) + " a pari merito)");
+                s.Append("</span><b>" + E(format(value)) + "</b>");
+            }
+            s.Append("</dd>");
+        }
+        static void Leaders(StringBuilder s, string title, Work[] rows)
+        {
+            s.Append("<div><h3>" + E(title) + "</h3><dl>");
+            Leader(s,rows,"CPU media",p => p.Mean,App.Pc);
+            Leader(s,rows,"RAM privata di picco",p => p.PeakRamMiB,App.Ram);
+            Leader(s,rows,"I/O medio",p => p.IoMiBs,App.Rate);
+            s.Append("</dl></div>");
+        }
+        static void ProcessLeaders(StringBuilder s, Report r)
+        {
+            var rows = r.Processes.Where(p => Group(p) != App.Self).ToArray();
+            if (rows.Length == 0) return;
+            s.Append("<section><h2>Processi con il consumo maggiore</h2><div class='leaders'>");
+            Leaders(s,"Tutti i gruppi",rows);
+            Leaders(s,"Senza agenti",rows.Where(p => Group(p) == App.Other).ToArray());
+            s.Append("</div><p class='sub'>Entrambe le viste escludono Dial EX. La seconda esclude anche ChatGPT, Codex e i loro discendenti. Il confronto usa solo le misure disponibili.</p>");
+            s.Append("<p class='sub'>L’I/O medio somma letture e scritture su file, rete e dispositivi. La quota relativa ai singoli dischi non è ricavabile da questo valore.</p></section>");
+        }
         static string Category(Work p)
         {
             return string.IsNullOrWhiteSpace(p.Category) ? ProcessCategory.Legacy : p.Category;
@@ -141,17 +192,22 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
             int review;
             if (counts.TryGetValue(ProcessCategory.Review, out review))
                 s.Append("<input type='checkbox' id='review-only' aria-controls='process-list'><label for='review-only'>Solo da verificare (" + review + ")</label>");
-            s.Append("<table id='process-list'><thead><tr><th>Processo e gruppo</th><th>Categoria e motivo</th><th>Firma ed editore</th><th>Istanze</th><th>CPU media</th><th>Picco</th></tr></thead><tbody>");
+            s.Append("<input type='checkbox' id='without-agents' aria-controls='process-list'><label for='without-agents'>Senza agenti</label>");
+            s.Append("<table id='process-list'><thead><tr><th>Processo e gruppo</th><th>Categoria e motivo</th><th>Firma ed editore</th><th>CPU media</th><th>RAM privata di picco</th><th>I/O medio</th></tr></thead><tbody>");
             foreach (var p in r.Processes.OrderByDescending(p => p.Mean))
             {
                 var category = Category(p);
-                var group = string.Equals(p.Group, "Altri processi", StringComparison.OrdinalIgnoreCase) ? App.Other : p.Group;
-                s.Append("<tr class='" + CategoryStyle(category) + "'><td>" + E(p.Name) + "<span class='sub'>" + Detail(group) + "</span></td>");
+                var group = Group(p);
+                var style = CategoryStyle(category) + (group == App.Other ? " outside" : "");
+                s.Append("<tr class='" + style + "'><td>" + E(p.Name) + "<span class='sub'>" + Detail(group) + "</span><span class='sub'>Istanze · " + p.MaxCount + "</span></td>");
                 s.Append("<td><span class='category'>" + E(category) + "</span>");
                 if (!string.IsNullOrWhiteSpace(p.Reason)) s.Append("<span class='sub'>" + E(p.Reason) + "</span>");
                 if (!string.IsNullOrWhiteSpace(p.Location)) s.Append("<span class='sub'>Posizione · " + E(p.Location) + "</span>");
-                s.Append("</td><td>" + Detail(p.Signature) + "<span class='sub'>" + Detail(p.Publisher) + "</span></td><td>" + p.MaxCount +
-                    "</td><td>" + App.Pc(p.Mean) + Bar(p.Mean) + "</td><td>" + App.Pc(p.Peak) + "</td></tr>");
+                s.Append("</td><td data-label='Firma ed editore'>" + Detail(p.Signature) + "<span class='sub'>" + Detail(p.Publisher) + "</span></td>");
+                s.Append("<td data-label='CPU media'>" + App.Pc(p.Mean) + Bar(p.Mean) + "<span class='sub'>Picco " + App.Pc(p.Peak) + "</span></td>");
+                s.Append("<td data-label='RAM privata di picco'>" + E(App.Ram(p.PeakRamMiB)) + "</td>");
+                s.Append("<td data-label='I/O medio'>" + E(App.Rate(p.IoMiBs)) + "<span class='sub'>Lettura " + E(App.Rate(p.ReadMiBs)) +
+                    "</span><span class='sub'>Scrittura " + E(App.Rate(p.WriteMiBs)) + "</span></td></tr>");
             }
             s.Append("</tbody></table></article>");
         }
