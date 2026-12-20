@@ -6,8 +6,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Dial EX")]
 [assembly: AssemblyProduct("Dial EX")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyFileVersion("2.4.0.0")]
 
 namespace DialEX
 {
@@ -36,7 +36,11 @@ namespace DialEX
                 }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                using (var window = new MainWindow(journal)) Application.Run(window);
+                using (var window = new MainWindow(journal))
+                {
+                    window.Shown+=delegate { window.StartMonitor(); };
+                    Application.Run(window);
+                }
                 return 0;
             }
             catch (Exception e)

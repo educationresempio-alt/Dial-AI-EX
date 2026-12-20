@@ -12,11 +12,11 @@ using Microsoft.Win32.SafeHandles;
 
 namespace DialEX
 {
-    // One session per open window. No service, scheduled task or stored credentials.
+    // Optional manual reader for a single session.
     internal sealed class SensorSession : IDisposable
     {
         const string Prefix="DialEX-Temperatures-";
-        const int MaxFrame=65536;
+        const int MaxFrame=SensorPacket.MaxFrame;
         readonly NamedPipeServerStream pipe;
         Process peer;
         int peerId;
@@ -100,7 +100,7 @@ namespace DialEX
                 var timer=Stopwatch.StartNew();
                 int count=BitConverter.ToInt32(session.Receive(4,timer),0);
                 if(count<4 || count>MaxFrame) throw new InvalidDataException();
-                var values=Decode(session.Receive(count,timer));
+                var values=SensorPacket.Decode(session.Receive(count,timer));
                 frame.AddMissing(values);
             }
             catch(Exception)
@@ -125,44 +125,6 @@ namespace DialEX
                 offset+=read.Result;
             }
             return data;
-        }
-
-        static string Limit(string name) { return name.Length>120 ? name.Substring(0,120) : name; }
-
-        internal static byte[] Encode(ThermalFrame frame)
-        {
-            using(var buffer=new MemoryStream())
-            using(var writer=new BinaryWriter(buffer,Encoding.UTF8))
-            {
-                int count=Math.Min(256,frame.Sensors.Count);
-                writer.Write(count);
-                for(int i=0;i<count;i++)
-                {
-                    var item=frame.Sensors[i];
-                    writer.Write(item.Part==Thermal.Cpu);
-                    writer.Write(Limit(item.Device));
-                    writer.Write(Limit(item.Sensor));
-                    writer.Write(item.Source=="Windows ACPI");
-                    writer.Write(item.Current.Value);
-                }
-                if(buffer.Length>MaxFrame) throw new InvalidDataException();
-                return buffer.ToArray();
-            }
-        }
-
-        internal static ThermalFrame Decode(byte[] packet)
-        {
-            var frame=new ThermalFrame();
-            using(var reader=new BinaryReader(new MemoryStream(packet,false),Encoding.UTF8))
-            {
-                int count=reader.ReadInt32();
-                if(count<0 || count>256) throw new InvalidDataException();
-                for(int i=0;i<count;i++)
-                    frame.Add(reader.ReadBoolean()?Thermal.Cpu:Thermal.Board,Limit(reader.ReadString()),
-                        Limit(reader.ReadString()),reader.ReadBoolean()?"Windows ACPI":"LibreHardwareMonitor · admin",reader.ReadDouble());
-                if(reader.BaseStream.Position!=packet.Length) throw new InvalidDataException();
-            }
-            return frame;
         }
 
 #if EX_TESTS
@@ -202,9 +164,9 @@ namespace DialEX
                         else
                         {
                             hardware.Read(frame);
-                            if(!frame.Has(Thermal.Cpu) || !frame.Has(Thermal.Board)) SensorReader.Acpi(frame);
+                            if(!frame.Has(Thermal.Cpu) || !frame.Has(Thermal.Board)) ThermalZones.Acpi(frame);
                         }
-                        byte[] packet=Encode(frame);
+                        byte[] packet=SensorPacket.Encode(frame);
                         writer.Write(packet.Length);
                         writer.Write(packet);
                         writer.Flush();

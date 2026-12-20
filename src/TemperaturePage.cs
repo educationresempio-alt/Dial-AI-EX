@@ -105,6 +105,8 @@ namespace DialEX
             Place(noSensors,10,10,width-20,height-y-20);
         }
 
+        internal void StartMonitor() { SelectPage(3); }
+
         void OpenTemperatures()
         {
             if(!thermalOpened) { thermalOpened=true; ToggleTemperatures(); }
@@ -166,7 +168,8 @@ namespace DialEX
             if(guide.Kind!=kind) { guide.Kind=kind; guide.Invalidate(); }
             tempHint.Text=waiting ? "Lettura dei sensori del computer…" : stale ? "Dati in ritardo. Il grafico conserva le misure precedenti." :
                 missing ? "Mancano alcune letture. Apri «Configura sensori» per controllare driver e permessi." :
-                "Valori in °C per sensore   ·   "+r.Frames+" letture   ·   Grafico delle ultime 60 letture";
+                (r.Sensors.Any(s=>s.Source=="Dial EX · servizio" && s.Current.HasValue)?"Lettura automatica":"Valori in °C per sensore")+
+                    "   ·   "+r.Frames+" letture   ·   Grafico delle ultime 60 letture";
             if(r.Notes.Count>0) tip.SetToolTip(tempHint,string.Join("\n",r.Notes));
             else tip.SetToolTip(tempHint,tempHint.Text);
             noSensors.Visible=r.Sensors.Count==0;

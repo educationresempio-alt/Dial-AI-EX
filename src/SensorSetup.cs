@@ -67,35 +67,39 @@ namespace DialEX
             if(state==DriverState.Stopped)
                 return "PawnIO risulta installato ma inattivo. Controlla il driver dopo il riavvio di Windows.";
             if(!privileged)
-                return "Apri Temperature → Configura sensori e autorizza il lettore per questa sessione.";
+                return "Apri Temperature → Configura sensori e attiva la lettura automatica oppure autorizza il lettore per questa sessione.";
             return "Sensori incompleti anche con privilegi elevati. Controlla i nomi delle sonde e le fonti pubblicate dal produttore.";
         }
 
-        internal static bool Matches(Stream input)
+        internal static bool Matches(Stream input,string digest=Digest)
         {
             using(var sha=SHA256.Create())
-                return BitConverter.ToString(sha.ComputeHash(input)).Replace("-","")==Digest;
+                return BitConverter.ToString(sha.ComputeHash(input)).Replace("-","")==digest;
         }
 
         // Use the original package, never a path or a command from a report or the registry.
-        internal static int WithVerifiedSetup(Func<string,int> run)
+        internal static int WithVerifiedSetup(Func<string,int> run,bool service=false)
         {
             string folder=Path.Combine(Path.GetTempPath(),"DialEX-"+Guid.NewGuid().ToString("N"));
-            string path=Path.Combine(folder,"PawnIO_setup.exe");
+            string path=Path.Combine(folder,service?"Dial-EX-Sensori.msi":"PawnIO_setup.exe");
+            if(folder.Length<3 || folder[1]!=':' || new DriveInfo(folder.Substring(0,3)).DriveType!=DriveType.Fixed)
+                throw new IOException("Per l’installazione serve una cartella temporanea su disco locale.");
             Directory.CreateDirectory(folder);
             bool created=false;
             try
             {
-                using(var packed=typeof(SensorSetup).Assembly.GetManifestResourceStream("EX.PawnIO_setup.exe"))
+                using(var packed=typeof(SensorSetup).Assembly.GetManifestResourceStream(service?"EX.Sensors.msi":"EX.PawnIO_setup.exe"))
                 using(var output=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None))
                 {
                     created=true;
-                    if(packed==null) throw new InvalidDataException("Installer PawnIO assente.");
+                    if(packed==null) throw new InvalidDataException("Pacchetto di installazione assente.");
                     packed.CopyTo(output);
                 }
                 using(var locked=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read))
                 {
-                    if(!Matches(locked)) throw new InvalidDataException("Impronta di PawnIO errata. Operazione interrotta.");
+                    if(!Matches(locked,service?SensorDigest.Value:Digest) || !SignatureReader.IsLocalFile(path))
+                        throw new InvalidDataException("Controllo del pacchetto non riuscito. Operazione interrotta.");
+                    if(service) return run(path);
                     var result=SignatureReader.Read(path);
                     if(result.Status!="Valid" || result.Publisher!="namazso.eu" ||
                         !string.Equals(result.FinalPath,path,StringComparison.OrdinalIgnoreCase))
@@ -109,6 +113,22 @@ namespace DialEX
                 catch(IOException) { }
                 catch(UnauthorizedAccessException) { }
             }
+        }
+
+        internal static int InstallService()
+        {
+            return WithVerifiedSetup(path=>{
+                if(AutomaticSensors.RunningPid()>0) return 0;
+                var info=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,"msiexec.exe"),
+                    "/i \""+path+"\" /passive /norestart") {
+                    WorkingDirectory=Environment.SystemDirectory, UseShellExecute=true, Verb="runas" };
+                using(var installer=Process.Start(info))
+                {
+                    if(installer==null) throw new InvalidOperationException("Installer non avviato.");
+                    installer.WaitForExit();
+                    return installer.ExitCode;
+                }
+            },true);
         }
 
         internal static int Install()

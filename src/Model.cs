@@ -8,7 +8,7 @@ namespace DialEX
     internal static class App
     {
         public const string Name = "Dial EX";
-        public const string Version = "2.3.0";
+        public const string Version = "2.4.0";
         public const string Other = "Fuori dagli agenti";
         public const string Agents = "ChatGPT / Codex";
         public const string Child = "Avviati dagli agenti";
@@ -257,7 +257,7 @@ namespace DialEX
             foreach(Proc p in sample.Procs.Values)
             {
                 if(p.Id<=0)continue;
-                bool own=p.Id==self || SensorSession.IsReader(p.Id);
+                bool own=p.Id==self || SensorSession.IsReader(p.Id) || AutomaticSensors.IsReader(p);
                 string group=own ? App.Self : Group(p,sample.Procs,self);
                 Instance instance;
                 bool same=last.TryGetValue(p.Id,out instance) && p.Born>0 && instance.Born==p.Born && instance.Name==p.Name;

@@ -18,7 +18,7 @@ namespace DialEX
             "System","Idle","Registry","Memory Compression","smss","csrss","wininit","services","lsass","winlogon",
             "svchost","dwm","sihost","explorer","conhost","fontdrvhost","taskhostw","WmiPrvSE","RuntimeBroker",
             "ShellExperienceHost","StartMenuExperienceHost","SearchHost","SecurityHealthSystray","MsMpEng",
-            "NisSrv","MsSense","MpDefenderCoreService","rustdesk","RemoteDesktopCompanion","Scopri-Rallentamento-EX","Dial-EX","Dial EX"
+            "NisSrv","MsSense","MpDefenderCoreService","rustdesk","RemoteDesktopCompanion","Scopri-Rallentamento-EX","Dial-EX","Dial EX","DialEXSensors"
         };
 
         internal static bool ExtraProtection(Instance item)

@@ -512,6 +512,54 @@ namespace DialEX
             }
         }
 
+        static void VerifyAutomatic(Journal demo)
+        {
+            string path="";
+            int extracted=SensorSetup.WithVerifiedSetup(p=>{
+                path=p;
+                using(var file=File.OpenRead(p))
+                    return Path.GetFileName(p)=="Dial-EX-Sensori.msi" && SensorSetup.Matches(file,SensorDigest.Value) ? 1 : 0;
+            },true);
+            Check(extracted==1 && !File.Exists(path),"Pacchetto del servizio integrato e verificato senza installazione");
+            Check(!AutomaticSensors.IsReader(new Proc { Id=2, Name="DialEXSensors" }),"Un nome identico non identifica il servizio");
+            int pid;
+            using(var me=Process.GetCurrentProcess()) pid=me.Id;
+            var name="DialEX-Test-"+Guid.NewGuid().ToString("N");
+            using(var publisher=new SensorPublisher(name))
+            {
+                publisher.Start();
+                for(int i=0;i<3;i++)
+                {
+                    var frame=AutomaticSensors.Read(name,pid);
+                    Check(frame.Has(Thermal.Cpu) && frame.Has(Thermal.Board) && frame.Sensors.Count==2 &&
+                        frame.Sensors.All(s=>s.Source=="Dial EX · servizio"),"Riconnessione automatica al servizio di prova "+(i+1));
+                }
+                bool refused=false;
+                try { AutomaticSensors.Read(name,pid+1); } catch(InvalidDataException) { refused=true; }
+                Check(refused,"Risposta di un processo diverso dal servizio ignorata");
+                Check(AutomaticSensors.Read(name,pid).Has(Thermal.Board),"Lettore ancora disponibile dopo una disconnessione anticipata");
+            }
+            var interactive=new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.InteractiveSid,null);
+            var localSystem=new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.LocalSystemSid,null);
+            var rules=SensorPublisher.Access(localSystem).GetAccessRules(true,false,typeof(System.Security.Principal.SecurityIdentifier));
+            var local=rules.Cast<System.IO.Pipes.PipeAccessRule>().Single(r=>r.IdentityReference.Equals(interactive));
+            Check((local.PipeAccessRights & (System.IO.Pipes.PipeAccessRights.WriteData | System.IO.Pipes.PipeAccessRights.CreateNewInstance))==0 &&
+                rules.Cast<System.IO.Pipes.PipeAccessRule>().Any(r=>r.AccessControlType==System.Security.AccessControl.AccessControlType.Deny &&
+                    ((System.Security.Principal.SecurityIdentifier)r.IdentityReference).IsWellKnown(System.Security.Principal.WellKnownSidType.NetworkSid)),
+                "Lettura per utenti interattivi, nessuna scrittura o creazione di istanze, accesso di rete escluso");
+            using(var win=new MainWindow(demo))
+            using(var dialog=win.MakeSensorDialog(DriverState.Running,false,false,true))
+            {
+                dialog.FormBorderStyle=FormBorderStyle.None;
+                dialog.StartPosition=FormStartPosition.Manual;
+                dialog.Location=new Point(-30000,-30000);dialog.Opacity=0;
+                dialog.Show();
+                Check(Children<Button>(dialog).Any(b=>b.Text=="Gestisci nelle app") &&
+                    !Children<Button>(dialog).Any(b=>b.Text=="Autorizza lettore"),"Nessuna richiesta per sessione col servizio attivo");
+                Capture(dialog,"sensori-auto");
+            }
+        }
+
         static void VerifySensorSetup(Journal demo)
         {
             string path=null;
@@ -529,10 +577,10 @@ namespace DialEX
                 SensorSetup.Hint(DriverState.Running,false).Contains("autorizza") &&
                 SensorSetup.Hint(DriverState.Running,true).Contains("privilegi elevati"),"Indicazioni distinte per driver e permessi");
             var acpi=new ThermalFrame();
-            SensorReader.AddZone(acpi,@"ACPI\ThermalZone\CPUZ_0",3182,true);
-            SensorReader.AddZone(acpi,@"ACPI\ThermalZone\MBRD_1",3002,true);
-            SensorReader.AddZone(acpi,@"\_TZ.TZ00",3182,true);
-            SensorReader.AddZone(acpi,@"\_TZ.GPU",3250,true);
+            ThermalZones.AddZone(acpi,@"ACPI\ThermalZone\CPUZ_0",3182,true);
+            ThermalZones.AddZone(acpi,@"ACPI\ThermalZone\MBRD_1",3002,true);
+            ThermalZones.AddZone(acpi,@"\_TZ.TZ00",3182,true);
+            ThermalZones.AddZone(acpi,@"\_TZ.GPU",3250,true);
             Check(acpi.Sensors.Count==2 && acpi.Has(Thermal.Cpu) && acpi.Has(Thermal.Board) &&
                 Math.Abs(acpi.Sensors.First().Current.Value-45)<0.2,"Zone ACPI con suffisso, conversione da decimi di kelvin e scarto zona generica");
             var frame=new ThermalFrame();
@@ -560,9 +608,9 @@ namespace DialEX
                 "CPU interna prioritaria rispetto al socket, lettura System conservata");
             Check(SensorSession.Serve(new[]{"--thermal-reader","1","..\\invalid"})==2,"Rifiuto di un identificatore di sessione non valido");
             bool invalid=false;
-            try { SensorSession.Decode(BitConverter.GetBytes(300)); } catch(InvalidDataException) { invalid=true; }
+            try { SensorPacket.Decode(BitConverter.GetBytes(300)); } catch(InvalidDataException) { invalid=true; }
             Check(invalid,"Esclusione dei messaggi oltre il limite di sonde");
-            var copy=SensorSession.Decode(SensorSession.Encode(acpi));
+            var copy=SensorPacket.Decode(SensorPacket.Encode(acpi));
             Check(copy.Sensors.Count==2 && copy.Sensors[0].Source=="Windows ACPI","Nomi, fonti e misure conservati nel canale locale");
             try
             {
@@ -760,6 +808,7 @@ namespace DialEX
                 Snapshot(demo,"risultati",r);
                 VerifyTemperatures(demo,r);
                 VerifySensorSetup(demo);
+                VerifyAutomatic(demo);
                 VerifyControls(j);
                 Console.WriteLine(count+" verifiche superate");
                 return 0;

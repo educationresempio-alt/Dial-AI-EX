@@ -1,0 +1,25 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Dial EX - Sensori" Manufacturer="Dial EX" Version="2.4.0" Language="1040" Codepage="1252"
+           Scope="perMachine" InstallerVersion="500" UpgradeCode="62F82C34-ABD6-4F4F-9916-C242D3D4964B">
+    <SummaryInformation Description="Lettore automatico delle temperature di Dial EX"/>
+    <MajorUpgrade DowngradeErrorMessage="È installato un lettore più recente."/>
+    <MediaTemplate EmbedCab="yes"/>
+    <Icon Id="DialIcon.ico" SourceFile="$(var.ProductIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="DialIcon.ico"/>
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/educationresempio-alt/Scopri-Rallentamento-EX" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="DialSensorDirectory" Name="Dial EX Sensors">
+        <Component Id="SensorComponent" Guid="B5E3CE5F-2BBB-479B-B264-73D00A823781" Bitness="always64">
+          <File Id="SensorFile" Source="$(var.ProductExe)" KeyPath="yes"/>
+          <ServiceInstall Id="InstallSensors" Name="DialEXSensors" DisplayName="Dial EX - Sensori"
+              Description="Fornisce le temperature di CPU e scheda madre su richiesta locale."
+              Type="ownProcess" Start="auto" ErrorControl="normal" Vital="yes"/>
+          <ServiceControl Id="ControlSensors" Name="DialEXSensors" Start="install" Stop="both" Remove="uninstall" Wait="yes"/>
+        </Component>
+      </Directory>
+    </StandardDirectory>
+    <Feature Id="Sensors" Title="Sensori di Dial EX" Level="1">
+      <ComponentRef Id="SensorComponent"/>
+    </Feature>
+  </Package>
+</Wix>

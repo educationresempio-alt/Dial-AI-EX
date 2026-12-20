@@ -2,7 +2,7 @@
 
 Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, distingue i processi avviati da ChatGPT e Codex e permette di chiudere una singola istanza dopo la conferma. Il registro conserva le prove e gli interventi.
 
-[Scarica la versione 2.3.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.3.0) · [Registro tecnico](docs/INTERVENTI.md)
+[Scarica la versione 2.4.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.4.0) · [Registro tecnico](docs/INTERVENTI.md)
 
 ![Schermata di analisi con dati simulati](docs/anteprima.png)
 
@@ -21,7 +21,7 @@ Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, d
 
 Dial EX è il nuovo nome di Scopri Rallentamento EX. L’installer aggiorna la versione precedente e sostituisce il collegamento nel menu Start. I vecchi rapporti HTML conservano la grafica originale. I nuovi rapporti usano il tema scuro e uno stile chiaro per la stampa.
 
-La versione 2.3.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 2.2.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
+La versione 2.4.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Su Windows 11 Pro x64 sono stati verificati l’aggiornamento dalla 2.3.0, l’installazione del servizio e due avvii consecutivi.
 
 | File della release | Uso |
 |---|---|
@@ -37,23 +37,31 @@ I pacchetti non hanno una firma digitale. Si può calcolare l’impronta con `Ge
 
 *Esempio con sensori simulati. I valori reali dipendono dal PC.*
 
-Apri **Temperature** per avviare le letture. Ogni due secondi circa il grafico si aggiorna con i valori principali in °C. Restano visibili gli ultimi 60 campioni. Sposta il puntatore lungo il grafico per leggere l’ora e le temperature del campione più vicino. La tabella mostra per ogni sensore il dispositivo, la fonte, il valore attuale, il minimo, la media e il massimo dall'inizio della sessione.
+Dial EX si apre direttamente su **Temperature** e avvia le letture. Ogni due secondi circa il grafico si aggiorna con i valori principali in °C. Restano visibili gli ultimi 60 campioni. Sposta il puntatore lungo il grafico per leggere l’ora e le temperature del campione più vicino. La tabella mostra per ogni sensore il dispositivo, la fonte, il valore attuale, il minimo, la media e il massimo dall'inizio della sessione.
 
 - **Pausa** e **Riprendi** controllano il monitoraggio, che continua anche quando cambi scheda. **Azzera** cancella le statistiche in memoria e conserva i rapporti già salvati.
 - **Avvia scansione** salva le temperature per la durata della prova, anche se la scheda è in pausa. Il rapporto HTML riporta il riepilogo per sensore. Il JSON include anche la sequenza delle temperature principali. La vista in tempo reale da sola non scrive un registro continuo sul disco.
 - **Configura sensori** mostra lo stato del driver e i permessi della sessione. Qui trovi anche le licenze e i riferimenti ai sorgenti.
 
-### Attivare le letture di CPU e scheda madre
+### Lettura automatica di CPU e scheda madre
 
 Se i valori sono già presenti, puoi continuare subito. In caso di letture mancanti apri **Temperature → Configura sensori**.
 
 1. Se compare **PawnIO assente**, scegli **Installa PawnIO** solo se hai il permesso di installare un driver sul PC. Dial EX controlla l’impronta SHA-256 e la firma dell’[installer ufficiale di PawnIO 2.2.0](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0) incluso in entrambi i pacchetti. Verifica l’editore **namazso.eu** nella richiesta di Windows e usa l’edizione standard firmata. Lascia disattivata l’opzione *Unrestricted*.
-2. Quando il driver è attivo, scegli **Autorizza lettore** e conferma l’avvio di **Dial-EX.exe**. Il programma Dial EX è privo di firma digitale. Prima di autorizzarlo verifica il file con le impronte della release. La richiesta vale per la sessione corrente. Se hai già avviato Dial EX come amministratore il lettore integrato ha già i permessi della sessione.
-3. Attendi qualche secondo. Controlla **CPU Package** o **Tctl/Tdie** per il processore e **System** o **Motherboard** per la scheda madre. **Rileva di nuovo** aggiorna le fonti e avvia le letture anche se erano in pausa. **Scollega lettore** interrompe l’accesso aggiuntivo. Alla chiusura dell’app il lettore termina.
+2. Con PawnIO attivo, scegli **Installa servizio** nella sezione **Lettura automatica**. Conferma l’installazione di **Dial EX - Sensori**. Questa operazione richiede i permessi di amministratore una volta per il PC. L’installer del servizio è incorporato in entrambe le versioni di Dial EX. I pacchetti di Dial EX sono privi di firma digitale. Prima dell’installazione verifica le impronte della release.
+3. Attendi qualche secondo. Controlla **CPU Package** o **Tctl/Tdie** per il processore e **System** o **Motherboard** per la scheda madre. **Rileva di nuovo** aggiorna le fonti e avvia le letture anche se erano in pausa. A ogni nuova apertura l’app cerca il servizio senza chiedere conferme.
 
 ![Configurazione su un sistema di esempio con driver attivo](docs/sensori.png)
 
-Il normale avvio di Dial EX mantiene i permessi dell’utente. Il lettore separato usa un canale locale per restituire solo i dati termici di CPU e scheda madre. Non gestisce processi o rapporti. Una scansione da riga di comando usa i permessi del terminale e non apre finestre di autorizzazione.
+Se preferisci usare il lettore per una sola sessione, puoi scegliere **Autorizza lettore** senza installare il servizio. Il pulsante **Scollega lettore** chiude il lettore temporaneo, che altrimenti si arresta con Dial EX.
+
+### Come funziona il servizio
+
+Windows avvia **Dial EX - Sensori** con l’account di sistema per poter accedere al driver. Dial EX conserva i normali permessi dell’utente. Il servizio legge CPU e scheda madre solo quando riceve una connessione locale e rilascia l’accesso all’hardware dopo otto secondi di inattività. La GPU viene letta direttamente dall’app. Il servizio non esegue scansioni dei processi e non scrive rapporti. Le scansioni da terminale possono usare lo stesso servizio.
+
+Il servizio espone un [canale di sola lettura](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipe-security-and-access-rights) agli utenti interattivi locali del PC. Anche altri programmi locali con questi permessi possono leggere le misure. Dial EX verifica il processo del servizio tramite [Windows](https://learn.microsoft.com/en-us/windows/win32/api/winsvc/nf-winsvc-queryservicestatusex) prima di accettare i valori. Se il servizio non è raggiungibile l’app mantiene disponibili le altre fonti e riprova.
+
+Per disattivare questa modalità per l’intero PC, rimuovi **Dial EX - Sensori** da **Impostazioni → App**. La disinstallazione dell’app principale per il singolo utente lascia installato il servizio condiviso.
 
 Il [driver PawnIO](https://pawnio.eu/) è facoltativo e condiviso a livello di sistema. Resta disponibile anche dopo la disinstallazione di Dial EX. Per rimuoverlo separatamente usa **Impostazioni → App → PawnIO**, dopo aver controllato se serve ad altri programmi. Se il driver risulta inattivo, verifica l’esito dell’installer e le indicazioni di Windows. Dial EX non modifica le protezioni di Windows né la velocità delle ventole.
 
@@ -146,6 +154,6 @@ La durata da riga di comando va da 3 a 120 secondi. Il codice di uscita è 0 per
 
 ## Compilazione e test
 
-Su Windows x64 servono PowerShell, il compilatore C# di .NET Framework 4.8 e, per l’MSI, il runtime .NET 8 o 9. Dalla radice del progetto esegui `.\Build.ps1 -Test`. L’output è in `dist`. La prima compilazione scarica i componenti dei sensori, le licenze e l’installer originale di PawnIO. Windows ne verifica la firma. L'MSI richiede anche WiX 5.0.2. Gli script verificano le impronte SHA-256. Per compilare il solo eseguibile senza scaricare WiX usa `.\Build.ps1 -PortableOnly -Test`. La distribuzione incorpora le librerie originali senza modificarle. I riferimenti ai pacchetti, ai sorgenti e alle licenze sono disponibili in **Temperature → Configura sensori → Licenze e sorgenti**.
+Su Windows x64 servono PowerShell, il compilatore C# di .NET Framework 4.8 e il runtime .NET 8 o 9. Dalla radice del progetto esegui `.\Build.ps1 -Test`. L’output è in `dist`. La prima compilazione scarica i componenti dei sensori, le licenze e l’installer originale di PawnIO. Windows ne verifica la firma. WiX 5.0.2 viene usato anche per incorporare il pacchetto del servizio nella versione portatile. Gli script verificano le impronte SHA-256. Per omettere il pacchetto MSI dell’app principale usa `.\Build.ps1 -PortableOnly -Test`. La distribuzione incorpora le librerie originali senza modificarle. I riferimenti ai pacchetti, ai sorgenti e alle licenze sono disponibili in **Temperature → Configura sensori → Licenze e sorgenti**.
 
-I test usano dati simulati e cartelle isolate in `build`. Il test dei comandi crea due copie temporanee del solo eseguibile di prova. Verifica che il primo pulsante di terminazione agisca su una sola copia e che l'altra riceva la richiesta di chiusura normale. I processi di prova si chiudono anche in caso di interruzione del collaudo. I test del lettore usano un processo con sonde simulate senza elevazione. Controllano l’installer incorporato senza avviarlo. Per i test grafici serve una sessione desktop Windows.
+I test usano dati simulati e cartelle isolate in `build`. Il test dei comandi crea due copie temporanee del solo eseguibile di prova. Verifica che il primo pulsante di terminazione agisca su una sola copia e che l'altra riceva la richiesta di chiusura normale. I processi di prova si chiudono anche in caso di interruzione del collaudo. I test del lettore usano un processo con sonde simulate senza elevazione. Verificano i due installer incorporati senza avviarli e provano il servizio con dati simulati. Per i test grafici serve una sessione desktop Windows.

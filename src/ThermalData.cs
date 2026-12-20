@@ -80,7 +80,7 @@ namespace DialEX
 
     internal sealed class ThermalFrame
     {
-        internal readonly string At=App.Now();
+        internal readonly string At=DateTimeOffset.Now.ToString("o");
         internal readonly List<TemperatureStat> Sensors=new List<TemperatureStat>();
         internal readonly List<string> Notes=new List<string>();
         internal void Add(string part,string device,string name,string source,double? value)
