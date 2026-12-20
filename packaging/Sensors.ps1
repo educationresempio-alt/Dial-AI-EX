@@ -31,6 +31,16 @@ $specs=@(
 )
 $notices = [Text.StringBuilder]::new()
 $null = $notices.AppendLine('Dial EX - Componenti di terze parti e sorgenti originali')
+$setupUrl='https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe'
+$setup=Get-PinnedSensorFile $setupUrl 'PawnIO_setup-2.2.0.exe' '1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032'
+$signature=Get-AuthenticodeSignature -LiteralPath $setup
+if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName,$false) -ne 'namazso.eu') {
+    throw 'Firma del programma di installazione PawnIO non valida.'
+}
+"/resource:$setup,EX.PawnIO_setup.exe"
+$null=$notices.AppendLine('PawnIO Setup 2.2.0 - namazso.eu - https://pawnio.eu/')
+$null=$notices.AppendLine('Installer ufficiale facoltativo, incluso integralmente. This installer can be redistributed unmodified.')
+$null=$notices.AppendLine($setupUrl)
 $null = $notices.AppendLine('Le librerie sono incluse senza modifiche. I link identificano la versione dei sorgenti.')
 foreach($spec in $specs) {
     $id,$version,$folder,$sha = $spec.Split(' ')

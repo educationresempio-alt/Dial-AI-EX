@@ -94,7 +94,7 @@ namespace DialEX
             if(work.IsSelf)
             {
                 work.Category=App.Self;
-                work.Reason="Questa istanza di Dial EX sta eseguendo la diagnosi.";
+                work.Reason="Processo di Dial EX coinvolto nella diagnosi o nella lettura delle temperature.";
             }
             else if(string.IsNullOrEmpty(path) && work.IsService)
             {

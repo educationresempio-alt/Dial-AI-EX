@@ -512,6 +512,102 @@ namespace DialEX
             }
         }
 
+        static void VerifySensorSetup(Journal demo)
+        {
+            string path=null;
+            int result=SensorSetup.WithVerifiedSetup(p=>{
+                path=p;
+                return File.Exists(p) && Path.GetFileName(p)=="PawnIO_setup.exe" ? 7 : 0;
+            });
+            Check(result==7 && !File.Exists(path) && !Directory.Exists(Path.GetDirectoryName(path)),
+                "Installer originale verificato per firma e SHA-256, rimosso senza avviarlo");
+            using(var wrong=new MemoryStream(new byte[]{1,2,3}))
+                Check(!SensorSetup.Matches(wrong),"Rifiuto di un pacchetto diverso");
+            Check(SensorResources.Notices().Contains("PawnIO Setup "+SensorSetup.Version),"Attribuzione dell’installer incorporato");
+            Check(SensorSetup.Hint(DriverState.Missing,false).Contains("installazione") &&
+                SensorSetup.Hint(DriverState.Stopped,false).Contains("inattivo") &&
+                SensorSetup.Hint(DriverState.Running,false).Contains("autorizza") &&
+                SensorSetup.Hint(DriverState.Running,true).Contains("privilegi elevati"),"Indicazioni distinte per driver e permessi");
+            var acpi=new ThermalFrame();
+            SensorReader.AddZone(acpi,@"ACPI\ThermalZone\CPUZ_0",3182,true);
+            SensorReader.AddZone(acpi,@"ACPI\ThermalZone\MBRD_1",3002,true);
+            SensorReader.AddZone(acpi,@"\_TZ.TZ00",3182,true);
+            SensorReader.AddZone(acpi,@"\_TZ.GPU",3250,true);
+            Check(acpi.Sensors.Count==2 && acpi.Has(Thermal.Cpu) && acpi.Has(Thermal.Board) &&
+                Math.Abs(acpi.Sensors.First().Current.Value-45)<0.2,"Zone ACPI con suffisso, conversione da decimi di kelvin e scarto zona generica");
+            var frame=new ThermalFrame();
+            PublishedSensors.Add(frame,"CPU (Tctl/Tdie)","57,8 °C","1");
+            PublishedSensors.Add(frame,"Motherboard","86.0 °F","2");
+            PublishedSensors.Add(frame,"System","1150 RPM","3");
+            PublishedSensors.Add(frame,"GPU Temperature","46 °C","4");
+            PublishedSensors.Add(frame,"CPU Package","60","5");
+            PublishedSensors.Add(frame,"CPU Package Limit","60 °C","6");
+            PublishedSensors.Add(frame,"Core","45 °C","7");
+            PublishedSensors.Add(frame,"PCH","43 °C","8");
+            Check(frame.Sensors.Count==3 && frame.Sensors[0].Current==57.8 && frame.Sensors[1].Current==30 &&
+                frame.Has(Thermal.Gpu),"Esportazione Gadget in °C e °F, esclusione dei nomi e delle unità ambigue");
+            DateTime now=DateTime.UtcNow;
+            Check(PublishedSensors.Fresh(now.AddSeconds(-2),now) && !PublishedSensors.Fresh(now.AddSeconds(-13),now) &&
+                !PublishedSensors.Fresh(now.AddSeconds(1),now),"Esportazioni obsolete o future scartate");
+            var socket=new ThermalFrame();
+            socket.Add(Thermal.Board,"SuperIO","CPU", "LHM",37);
+            socket.Add(Thermal.Board,"SuperIO","CPU Socket","LHM",34);
+            socket.Add(Thermal.Board,"SuperIO","System #1","LHM",30);
+            Check(socket.NeedsProcessor && socket.Sensors[0].Sensor!=socket.Sensors[1].Sensor,"Sonde del socket distinte e priorità ridotta");
+            socket.AddMissing(frame);
+            var summary=new TemperatureReport {Sensors=socket.Sensors};
+            Check(!socket.NeedsProcessor && summary.Value(0)==57.8 && summary.Value(1)==30 && summary.Primary(Thermal.Board).Source=="LHM",
+                "CPU interna prioritaria rispetto al socket, lettura System conservata");
+            Check(SensorSession.Serve(new[]{"--thermal-reader","1","..\\invalid"})==2,"Rifiuto di un identificatore di sessione non valido");
+            bool invalid=false;
+            try { SensorSession.Decode(BitConverter.GetBytes(300)); } catch(InvalidDataException) { invalid=true; }
+            Check(invalid,"Esclusione dei messaggi oltre il limite di sonde");
+            var copy=SensorSession.Decode(SensorSession.Encode(acpi));
+            Check(copy.Sensors.Count==2 && copy.Sensors[0].Source=="Windows ACPI","Nomi, fonti e misure conservati nel canale locale");
+            try
+            {
+                SensorSession.ConnectTest();
+                int id=SensorSession.TestId;
+                Check(SensorSession.IsReader(id) && !SensorSession.IsReader(id+1),"Identità del lettore collegato indipendente dal nome");
+                var a=new Sample {Time=100000000};
+                var b=new Sample {Time=110000000};
+                Put(b,id,0,"Dial-EX",100000001,4000000);
+                Put(b,id+1,0,"Dial-EX",100000002,3000000);
+                var report=new Report {Logical=1};
+                var engine=new Analyzer(report,0);
+                engine.Add(a,b); engine.Finish();
+                Check(report.Diagnostic==40 && report.Other==30 && report.Processes.Single(p=>p.IsSelf).Group==App.Self,
+                    "Solo il lettore della sessione è conteggiato nella diagnosi, omonimo distinto");
+                for(int i=0;i<2;i++)
+                {
+                    var sample=new ThermalFrame();
+                    sample.Add(Thermal.Gpu,"GPU","GPU Core","LHM",61);
+                    SensorSession.Sample(sample);
+                    Check(SensorSession.Active && sample.Sensors.Count==3 &&
+                        sample.Sensors[1].Current==48 && sample.Sensors[2].Current==33,"Campione dal lettore simulato e GPU nella sessione standard");
+                }
+            }
+            finally { SensorSession.Close(); }
+            var last=new ThermalFrame();
+            SensorSession.Sample(last);
+            Check(!SensorSession.Active && last.Sensors.Count==0,"Nessun dato riciclato dopo la disconnessione");
+            using(var win=new MainWindow(demo))
+            {
+                for(int i=0;i<4;i++)
+                using(var dialog=win.MakeSensorDialog(i==0?DriverState.Missing:DriverState.Running,i==3,i==2))
+                {
+                    dialog.FormBorderStyle=FormBorderStyle.None;
+                    dialog.StartPosition=FormStartPosition.Manual;
+                    dialog.Location=new Point(-30000,-30000);
+                    dialog.Opacity=0;
+                    dialog.Show();
+                    var expected=new[]{"Installa PawnIO","Autorizza lettore","Scollega lettore","Controlla stato driver"};
+                    Check(Children<Button>(dialog).Any(b=>b.Text==expected[i]),"Configurazione · "+expected[i]);
+                    Capture(dialog,"sensori-"+i);
+                }
+            }
+        }
+
         static void VerifyTemperatures(Journal demo,Report report)
         {
             Check(SensorResources.Notices().Contains("Mozilla Public License") && SensorResources.Notices().Contains("HIDSharp"),
@@ -596,6 +692,11 @@ namespace DialEX
             Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("it-IT");
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if(args.Length==3 && args[0]=="--test-reader")
+            {
+                try { return SensorSession.Serve(args); }
+                catch(IOException) { return 0; }
+            }
             if (args.Length==1 && args[0]=="--temporary-worker") { Thread.Sleep(20000); return 0; }
             if (args.Length==1 && args[0]=="--temporary-window") { using (var window=new DummyWindow()) Application.Run(window); return 0; }
             try
@@ -658,6 +759,7 @@ namespace DialEX
                 demo.Add("Verifica","Controllate le temperature durante la scansione.",r.Id);
                 Snapshot(demo,"risultati",r);
                 VerifyTemperatures(demo,r);
+                VerifySensorSetup(demo);
                 VerifyControls(j);
                 Console.WriteLine(count+" verifiche superate");
                 return 0;

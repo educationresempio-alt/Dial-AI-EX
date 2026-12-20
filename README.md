@@ -2,7 +2,7 @@
 
 Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, distingue i processi avviati da ChatGPT e Codex e permette di chiudere una singola istanza dopo la conferma. Il registro conserva le prove e gli interventi.
 
-[Scarica la versione 2.2.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.2.0) · [Registro tecnico](docs/INTERVENTI.md)
+[Scarica la versione 2.3.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.3.0) · [Registro tecnico](docs/INTERVENTI.md)
 
 ![Schermata di analisi con dati simulati](docs/anteprima.png)
 
@@ -21,7 +21,7 @@ Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, d
 
 Dial EX è il nuovo nome di Scopri Rallentamento EX. L’installer aggiorna la versione precedente e sostituisce il collegamento nel menu Start. I vecchi rapporti HTML conservano la grafica originale. I nuovi rapporti usano il tema scuro e uno stile chiaro per la stampa.
 
-La versione 2.2.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 2.1.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
+La versione 2.3.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Installazione, aggiornamento dalla 2.2.0 e disinstallazione sono stati verificati su Windows 11 Pro x64.
 
 | File della release | Uso |
 |---|---|
@@ -41,13 +41,29 @@ Apri **Temperature** per avviare le letture. Ogni due secondi circa il grafico s
 
 - **Pausa** e **Riprendi** controllano il monitoraggio, che continua anche quando cambi scheda. **Azzera** cancella le statistiche in memoria e conserva i rapporti già salvati.
 - **Avvia scansione** salva le temperature per la durata della prova, anche se la scheda è in pausa. Il rapporto HTML riporta il riepilogo per sensore. Il JSON include anche la sequenza delle temperature principali. La vista in tempo reale da sola non scrive un registro continuo sul disco.
-- **Guida sensori** mostra lo stato della sessione e la presenza di PawnIO. Da qui puoi consultare le licenze e i riferimenti ai sorgenti.
+- **Configura sensori** mostra lo stato del driver e i permessi della sessione. Qui trovi anche le licenze e i riferimenti ai sorgenti.
 
-Il lettore [LibreHardwareMonitorLib 0.9.6](https://www.nuget.org/packages/LibreHardwareMonitorLib/0.9.6) è incorporato sia nell'MSI sia nell'EXE. Rileva l'hardware di ciascun PC, compresi i processori Intel e AMD e le GPU NVIDIA, AMD e Intel supportate. Se mancano dati, Dial EX cerca le fonti WMI di LibreHardwareMonitor e OpenHardwareMonitor eventualmente in esecuzione e le zone termiche di Windows identificate con il nome del componente.
+### Attivare le letture di CPU e scheda madre
 
-Per la CPU hanno precedenza il sensore Package e la temperatura del die. Per la scheda madre vengono usate le letture esplicitamente identificate come scheda o sistema. Per la GPU viene mostrata la temperatura principale, con il punto caldo separato in tabella. A parità di priorità la scheda mostra la temperatura più alta fra quelle disponibili. Una zona anonima o una distanza dal limite termico non viene usata come temperatura del componente.
+Se i valori sono già presenti, puoi continuare subito. In caso di letture mancanti apri **Temperature → Configura sensori**.
 
-**Se compare n.d.** il dato non è disponibile. Alcune schede non espongono i sensori e su alcune configurazioni servono [privilegi aggiuntivi o un driver di accesso hardware](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor#administrator-rights). Se il computer lo consente, valuta con il tuo amministratore il [driver ufficiale firmato PawnIO](https://pawnio.eu/). Riapri Dial EX dopo la configurazione. Il programma non installa driver, non cambia la velocità delle ventole e non simula letture mancanti.
+1. Se compare **PawnIO assente**, scegli **Installa PawnIO** solo se hai il permesso di installare un driver sul PC. Dial EX controlla l’impronta SHA-256 e la firma dell’[installer ufficiale di PawnIO 2.2.0](https://github.com/namazso/PawnIO.Setup/releases/tag/2.2.0) incluso in entrambi i pacchetti. Verifica l’editore **namazso.eu** nella richiesta di Windows e usa l’edizione standard firmata. Lascia disattivata l’opzione *Unrestricted*.
+2. Quando il driver è attivo, scegli **Autorizza lettore** e conferma l’avvio di **Dial-EX.exe**. Il programma Dial EX è privo di firma digitale. Prima di autorizzarlo verifica il file con le impronte della release. La richiesta vale per la sessione corrente. Se hai già avviato Dial EX come amministratore il lettore integrato ha già i permessi della sessione.
+3. Attendi qualche secondo. Controlla **CPU Package** o **Tctl/Tdie** per il processore e **System** o **Motherboard** per la scheda madre. **Rileva di nuovo** aggiorna le fonti e avvia le letture anche se erano in pausa. **Scollega lettore** interrompe l’accesso aggiuntivo. Alla chiusura dell’app il lettore termina.
+
+![Configurazione su un sistema di esempio con driver attivo](docs/sensori.png)
+
+Il normale avvio di Dial EX mantiene i permessi dell’utente. Il lettore separato usa un canale locale per restituire solo i dati termici di CPU e scheda madre. Non gestisce processi o rapporti. Una scansione da riga di comando usa i permessi del terminale e non apre finestre di autorizzazione.
+
+Il [driver PawnIO](https://pawnio.eu/) è facoltativo e condiviso a livello di sistema. Resta disponibile anche dopo la disinstallazione di Dial EX. Per rimuoverlo separatamente usa **Impostazioni → App → PawnIO**, dopo aver controllato se serve ad altri programmi. Se il driver risulta inattivo, verifica l’esito dell’installer e le indicazioni di Windows. Dial EX non modifica le protezioni di Windows né la velocità delle ventole.
+
+### Se compare n.d.
+
+Il lettore integrato [LibreHardwareMonitorLib 0.9.6](https://www.nuget.org/packages/LibreHardwareMonitorLib/0.9.6) rileva i dispositivi supportati di ogni PC. [Alcuni sensori richiedono privilegi aggiuntivi](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor#administrator-rights). La lettura può restare indisponibile se il firmware non espone la sonda o se manca il supporto per il controller.
+
+Dial EX cerca anche i dati WMI di LibreHardwareMonitor e OpenHardwareMonitor, le [zone termiche ACPI](https://learn.microsoft.com/en-us/windows-hardware/drivers/bringup/acpi-defined-devices) con un nome riconoscibile e i [valori esportati da HWiNFO Gadget](https://docs.rainmeter.net/tips/hwinfo/). Per quest’ultima fonte abilita la condivisione delle sonde in HWiNFO. Dial EX considera solo nomi e unità riconoscibili, con aggiornamento della chiave di registro negli ultimi 12 secondi.
+
+La scheda CPU dà priorità alla misura interna rispetto al socket. Chipset, regolatori di tensione e punto caldo della GPU hanno righe distinte. A parità di priorità viene mostrato il sensore più caldo. Le zone anonime, le sonde numerate senza indicazione del componente e le distanze dal limite termico non diventano temperature principali.
 
 ## Come verificare un rallentamento
 
@@ -107,7 +123,7 @@ La gestione è disponibile solo per le istanze con attività CPU misurata ancora
 ## Come leggere i risultati
 
 - **CPU** · La percentuale si riferisce all’intera capacità logica del PC. Le medie sono pesate sulla durata effettiva di ogni intervallo. Con Windows sotto carico una scansione può durare più del tempo selezionato.
-- **Origine** · A ogni campione l’app ricostruisce i legami dai processi attivi. Riconosce i nomi ChatGPT, codex e codex-*. Un genitore già chiuso può impedire il riconoscimento del gruppo. I processi molto brevi possono lasciare una quota senza attribuzione. La categoria diagnostica comprende il processo dell’app. I servizi WMI sono conteggiati separatamente.
+- **Origine** · A ogni campione l’app ricostruisce i legami dai processi attivi. Riconosce i nomi ChatGPT, codex e codex-*. Un genitore già chiuso può impedire il riconoscimento del gruppo. I processi molto brevi possono lasciare una quota senza attribuzione. La categoria diagnostica comprende il processo dell’app e il lettore di temperature collegato. I servizi WMI sono conteggiati separatamente.
 - **Indicatori** · L’app richiama l’attenzione su CPU o disco attivi mediamente almeno all’85%, RAM disponibile sotto il 10% o memoria impegnata almeno al 90% del limite. Queste soglie orientano la verifica. Un picco isolato non identifica necessariamente la causa.
 - **Contesto** · L’uso della GPU è la lettura finale del motore più attivo. Il conteggio delle voci di avvio può includere elementi disabilitati. Gli eventi riguardano memoria, grafica, dischi e segnalazioni hardware degli ultimi 30 giorni, fino a 200 voci. I dati mancanti sono indicati come `n.d.` o con un avviso.
 
@@ -130,6 +146,6 @@ La durata da riga di comando va da 3 a 120 secondi. Il codice di uscita è 0 per
 
 ## Compilazione e test
 
-Su Windows x64 servono PowerShell, il compilatore C# di .NET Framework 4.8 e, per l’MSI, il runtime .NET 8 o 9. Dalla radice del progetto esegui `.\Build.ps1 -Test`. L’output è in `dist`. La prima compilazione scarica i componenti dei sensori e le relative licenze. L'MSI richiede anche WiX 5.0.2. Gli script verificano le impronte SHA-256. Per compilare il solo eseguibile senza scaricare WiX usa `.\Build.ps1 -PortableOnly -Test`. La distribuzione incorpora le librerie originali senza modificarle. I riferimenti ai pacchetti, ai sorgenti e alle licenze sono disponibili in **Temperature → Guida sensori → Licenze e sorgenti**.
+Su Windows x64 servono PowerShell, il compilatore C# di .NET Framework 4.8 e, per l’MSI, il runtime .NET 8 o 9. Dalla radice del progetto esegui `.\Build.ps1 -Test`. L’output è in `dist`. La prima compilazione scarica i componenti dei sensori, le licenze e l’installer originale di PawnIO. Windows ne verifica la firma. L'MSI richiede anche WiX 5.0.2. Gli script verificano le impronte SHA-256. Per compilare il solo eseguibile senza scaricare WiX usa `.\Build.ps1 -PortableOnly -Test`. La distribuzione incorpora le librerie originali senza modificarle. I riferimenti ai pacchetti, ai sorgenti e alle licenze sono disponibili in **Temperature → Configura sensori → Licenze e sorgenti**.
 
-I test usano dati simulati e cartelle isolate in `build`. Il test dei comandi crea due copie temporanee del solo eseguibile di prova. Verifica che il primo pulsante di terminazione agisca su una sola copia e che l'altra riceva la richiesta di chiusura normale. I processi di prova si chiudono anche in caso di interruzione del collaudo. Per i test grafici serve una sessione desktop Windows.
+I test usano dati simulati e cartelle isolate in `build`. Il test dei comandi crea due copie temporanee del solo eseguibile di prova. Verifica che il primo pulsante di terminazione agisca su una sola copia e che l'altra riceva la richiesta di chiusura normale. I processi di prova si chiudono anche in caso di interruzione del collaudo. I test del lettore usano un processo con sonde simulate senza elevazione. Controllano l’installer incorporato senza avviarlo. Per i test grafici serve una sessione desktop Windows.

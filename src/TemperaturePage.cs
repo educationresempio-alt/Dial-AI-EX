@@ -1,9 +1,7 @@
 using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
-using System.Security.Principal;
 using System.Windows.Forms;
 
 namespace DialEX
@@ -36,7 +34,7 @@ namespace DialEX
                 ShowTemperatures(thermalLog.Snapshot());
             });
             tip.SetToolTip(clearHeat,"Azzera grafico e statistiche di questa scheda. I rapporti salvati restano disponibili.");
-            guide=ButtonOn(p,"Guida sensori",ActionStyle.Normal,"help",delegate { Safe(SensorHelp); });
+            guide=ButtonOn(p,"Configura sensori",ActionStyle.Normal,null,delegate { Safe(SensorHelp); });
             for(int i=0;i<3;i++)
             {
                 var card=tempCards[i]=new PanelEx(true);
@@ -83,8 +81,8 @@ namespace DialEX
         }
         void LayoutTemperatures(int width,int height)
         {
-            Place(liveTitle,0,0,width-403,38);
-            Place(guide,width-387,0,156,38); Place(clearHeat,width-221,0,96,38); Place(pause,width-115,0,115,38);
+            Place(liveTitle,0,0,width-415,38);
+            Place(guide,width-407,0,176,38); Place(clearHeat,width-221,0,96,38); Place(pause,width-115,0,115,38);
             int size=(width-24)/3;
             for(int i=0;i<3;i++)
             {
@@ -161,17 +159,19 @@ namespace DialEX
                 tempValue[i].ForeColor=row==null ? Muted : Lines[i];
                 tempCaption[i].Text=waiting ? "Ricerca dei sensori…" : row==null ? "Nessuna lettura disponibile" :
                     row.Sensor+"   ·   Max "+Thermal.Format(row.Max);
-                tip.SetToolTip(tempCaption[i],row==null ? "Consulta la guida sensori." : row.Device+" · "+row.Sensor+" · "+row.Source);
+                tip.SetToolTip(tempCaption[i],row==null ? "Apri Configura sensori." : row.Device+" · "+row.Sensor+" · "+row.Source);
             }
             bool missing=Enumerable.Range(0,3).Any(i=>!r.Value(i).HasValue);
+            var kind=!waiting && missing ? ActionStyle.Primary : ActionStyle.Normal;
+            if(guide.Kind!=kind) { guide.Kind=kind; guide.Invalidate(); }
             tempHint.Text=waiting ? "Lettura dei sensori del computer…" : stale ? "Dati in ritardo. Il grafico conserva le misure precedenti." :
-                missing ? "Mancano alcune letture. Apri «Guida sensori» per verificare compatibilità e permessi." :
+                missing ? "Mancano alcune letture. Apri «Configura sensori» per controllare driver e permessi." :
                 "Valori in °C per sensore   ·   "+r.Frames+" letture   ·   Grafico delle ultime 60 letture";
             if(r.Notes.Count>0) tip.SetToolTip(tempHint,string.Join("\n",r.Notes));
             else tip.SetToolTip(tempHint,tempHint.Text);
             noSensors.Visible=r.Sensors.Count==0;
             channels.Visible=r.Sensors.Count>0;
-            noSensors.Text=waiting ? "Rilevamento in corso…" : "Nessun sensore accessibile. Consulta la guida nella parte superiore della scheda.";
+            noSensors.Text=waiting ? "Rilevamento in corso…" : "Nessun sensore accessibile. Apri «Configura sensori».";
             if(channels.Rows.Count!=r.Sensors.Count) channels.Rows.Clear();
             for(int i=0;i<r.Sensors.Count;i++)
             {
@@ -271,52 +271,5 @@ namespace DialEX
             }
         }
 
-        void SensorHelp()
-        {
-            using(var help=new Form { Text="Guida sensori · "+App.Name, Font=Font, FormBorderStyle=FormBorderStyle.FixedDialog,
-                MinimizeBox=false, MaximizeBox=false, ShowInTaskbar=false, StartPosition=FormStartPosition.CenterParent,
-                ClientSize=new Size(S(680),S(486)), AutoScaleMode=AutoScaleMode.None, BackColor=UI.Canvas })
-            {
-                UI.Dark(help);
-                bool admin;
-                using(var user=WindowsIdentity.GetCurrent())
-                    admin=new WindowsPrincipal(user).IsInRole(WindowsBuiltInRole.Administrator);
-                bool driver;
-                using(var key=Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\PawnIO"))
-                    driver=key!=null;
-                var heading=LabelOn(help,"Come leggere le temperature",16,Ink,true);
-                Place(heading,23,14,635,38);
-                var state=LabelOn(help,(admin ? "Sessione amministratore" : "Sessione standard")+
-                    "   ·   PawnIO "+(driver ? "rilevato" : "non rilevato"),10,UI.Accent,true);
-                Place(state,24,55,630,28);
-                var details=LabelOn(help,
-                    "Dial EX usa LibreHardwareMonitor e le fonti Windows disponibili. Le schede mostrano il sensore principale più caldo fra quelli della stessa priorità. Il grafico segue le schede. La tabella distingue core, punto caldo, chipset e altri sensori.\r\n\r\n"+
-                    "«n.d.» indica una lettura mancante. Alcuni produttori non espongono i sensori o li identificano solo con un numero. Una zona termica generica non viene attribuita a CPU, scheda madre o GPU.\r\n\r\n"+
-                    "Per alcuni sensori CPU e scheda madre possono servire il driver ufficiale firmato PawnIO e privilegi di amministratore. Verifica prima le regole del tuo PC. Dial EX non installa driver. Dopo aver configurato il supporto, riapri Dial EX e ripeti la prova.\r\n\r\n"+
-                    "Se già in uso, Dial EX può leggere anche i sensori WMI di LibreHardwareMonitor e OpenHardwareMonitor. Le letture dipendono da hardware, firmware e driver.",10,Ink);
-                Place(details,24,88,632,303);
-                var site=ButtonOn(help,"Sito ufficiale PawnIO",ActionStyle.Primary,null,delegate
-                {
-                    Safe(delegate { using(Process.Start(new ProcessStartInfo("https://pawnio.eu/"){UseShellExecute=true})){} });
-                });
-                Place(site,24,417,204,44);
-                var notices=ButtonOn(help,"Licenze e sorgenti",ActionStyle.Normal,null,delegate
-                {
-                    using(var f=new Form { Text="Licenze e sorgenti",StartPosition=FormStartPosition.CenterParent,
-                        ClientSize=new Size(S(660),S(450)) })
-                    {
-                        UI.Dark(f);
-                        f.Controls.Add(new TextBox { Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill,
-                            BackColor=UI.Surface,ForeColor=Ink,Font=Font,Text=SensorResources.Notices().Replace("\r\n","\n").Replace("\n","\r\n") });
-                        f.ShowDialog(help);
-                    }
-                });
-                Place(notices,239,417,190,44);
-                var done=ButtonOn(help,"Chiudi",ActionStyle.Normal,null,delegate { help.Close(); });
-                Place(done,527,417,129,44);
-                help.CancelButton=done;
-                help.ShowDialog(this);
-            }
-        }
     }
 }

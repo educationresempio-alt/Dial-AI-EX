@@ -226,7 +226,7 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
                 s.Append("</tbody></table>");
             }
             if(Enumerable.Range(0,3).Any(i=>!log.Value(i).HasValue))
-                s.Append("<p class='sub'>n.d. indica che il sensore principale non era leggibile alla fine della misura. Apri Temperature → Guida sensori per verificare la configurazione.</p>");
+                s.Append("<p class='sub'>n.d. indica che il sensore principale non era leggibile alla fine della misura. Apri Temperature → Configura sensori per verificare la configurazione.</p>");
             foreach(var note in log.Notes) s.Append("<p class='sub'>"+E(note)+"</p>");
             s.Append("</article>");
         }

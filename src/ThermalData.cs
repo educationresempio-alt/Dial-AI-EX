@@ -56,22 +56,24 @@ namespace DialEX
             string s=name.ToLowerInvariant().Trim();
             if (part==Cpu)
             {
+                if(s=="cpu package (scheda)") return 5;
                 if (Regex.IsMatch(s,@"(package|tctl/tdie|tdie|cpu die|cpu total)")) return 1;
                 if (s.Contains("core max") || s.Contains("tctl")) return 2;
                 if (Regex.IsMatch(s,@"^(cpu )?(core|p-core|e-core)\s*#?\d+")) return 3;
                 if (s=="cpu" || s=="cpu temperature" || s=="core average" || s=="cpu core") return 4;
-                if (s=="cpu (socket)") return 5;
+                if (s=="cpu (socket)" || s=="cpu socket" || s=="cputin" || s=="cpu (peci)" || s=="cpu peci" || s=="cpu (scheda)") return 5;
             }
-            if (part==Board && Regex.IsMatch(s,@"^(motherboard|mainboard|system|systin|mb|board|sys)( (temperature|temp))?(\s*#?\d+)?$")) return 1;
+            if (part==Board && Regex.IsMatch(s,@"^(motherboard|mainboard|system|systin|mb|board|sys|scheda madre|sistema|main board|mother board)( (temperature|temp))?(\s*#?\d+)?$")) return 1;
             if (part==Gpu && Regex.IsMatch(s,@"^(gpu( core| temperature| edge)?|core|edge|gpu temp|gpu diode)$")) return 1;
             return 0;
         }
         internal static string Zone(string label)
         {
-            string s=label.Split('\\','.').Last().Trim().ToUpperInvariant();
+            if(string.IsNullOrWhiteSpace(label)) return null;
+            string s=Regex.Replace(label.Split('\\','.').Last().Trim().ToUpperInvariant(),@"_\d+$","");
             if(Regex.IsMatch(s,@"^CPU(Z|T|TEMP)?\d*$")) return Cpu;
             if(Regex.IsMatch(s,@"^(GPU|DGPU|IGPU)(Z|T|TEMP)?\d*$")) return Gpu;
-            if(Regex.IsMatch(s,@"^(MB|MOTHERBOARD|MAINBOARD|BOARD)(Z|T|TEMP)?\d*$")) return Board;
+            if(Regex.IsMatch(s,@"^(MB|MBRD|MOTHERBOARD|MAINBOARD|BOARD)(Z|T|TEMP)?\d*$")) return Board;
             return null;
         }
     }
@@ -85,19 +87,24 @@ namespace DialEX
         {
             if(!value.HasValue || !(value.Value>0 && value.Value<150) || value.Value==127 || string.IsNullOrWhiteSpace(name)) return;
             if(Regex.IsMatch(name,@"distance|tj\s*max|threshold|limit|offset|critical|target",RegexOptions.IgnoreCase)) return;
-            if(part==Thermal.Board && Regex.IsMatch(name,@"^CPU( Socket| Package| PECI)?$",RegexOptions.IgnoreCase))
+            if(part==Thermal.Board && Regex.IsMatch(name,@"^(CPU( Socket| Package| PECI| \(PECI\))?|CPUTIN)$",RegexOptions.IgnoreCase))
             {
-                part=Thermal.Cpu; name="CPU (socket)";
+                part=Thermal.Cpu;
+                if(name.Equals("CPU",StringComparison.OrdinalIgnoreCase)) name="CPU (scheda)";
+                if(name.Equals("CPU Package",StringComparison.OrdinalIgnoreCase)) name="CPU Package (scheda)";
             }
             if(!Thermal.Parts.Contains(part)) return;
             Sensors.Add(new TemperatureStat {Part=part,Device=device,Sensor=name,Source=source,Current=Math.Round(value.Value,1),
                 Priority=Thermal.Rank(part,name)});
         }
         internal bool Has(string part) { return Sensors.Any(t=>t.Part==part && t.Priority>0); }
+        internal bool NeedsProcessor { get { return !Sensors.Any(t=>t.Part==Thermal.Cpu && t.Priority>0 && t.Priority<5); } }
         internal void AddMissing(ThermalFrame other)
         {
             foreach(string part in Thermal.Parts)
                 if(!Has(part)) Sensors.AddRange(other.Sensors.Where(s=>s.Part==part));
+                else if(part==Thermal.Cpu && NeedsProcessor && !other.NeedsProcessor)
+                    Sensors.AddRange(other.Sensors.Where(s=>s.Part==part && s.Priority>0 && s.Priority<5));
         }
     }
 

@@ -6,8 +6,8 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Dial EX")]
 [assembly: AssemblyProduct("Dial EX")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
 
 namespace DialEX
 {
@@ -20,6 +20,9 @@ namespace DialEX
             Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("it-IT");
             try
             {
+                // The optional privileged reader never opens the journal or the process manager.
+                if(args.Length>0 && args[0]=="--thermal-reader")
+                    return SensorSession.Serve(args);
                 var journal = new Journal(Journal.DefaultPath);
                 if (args.Length != 0)
                 {

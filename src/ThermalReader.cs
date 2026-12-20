@@ -13,12 +13,12 @@ namespace DialEX
     {
         readonly Computer computer=new Computer();
         readonly List<string> errors=new List<string>();
-        internal HardwareReader()
+        internal HardwareReader(bool processor=true,bool graphics=true)
         {
             computer.Open();
-            Enable(()=>computer.IsCpuEnabled=true,Thermal.Cpu);
-            Enable(()=>computer.IsGpuEnabled=true,Thermal.Gpu);
-            Enable(()=>computer.IsMotherboardEnabled=true,Thermal.Board);
+            if(processor) Enable(()=>computer.IsCpuEnabled=true,Thermal.Cpu);
+            if(graphics) Enable(()=>computer.IsGpuEnabled=true,Thermal.Gpu);
+            if(processor) Enable(()=>computer.IsMotherboardEnabled=true,Thermal.Board);
         }
         void Enable(Action enable,string kind)
         {
@@ -62,21 +62,47 @@ namespace DialEX
     internal sealed class SensorReader : IDisposable
     {
         HardwareReader hardware;
+        readonly DriverState driver;
+        readonly bool admin;
+        internal readonly bool Connected;
         readonly HashSet<string> disabled=new HashSet<string>();
         int round;
         internal SensorReader()
         {
-            try { hardware=new HardwareReader(); } catch(Exception) { hardware=null; }
+            Connected=SensorSession.Active;
+            admin=SensorSetup.Admin();
+            driver=SensorSetup.State();
+            try { hardware=new HardwareReader(!Connected,true); } catch(Exception) { hardware=null; }
         }
 
         // Keep unknown ACPI zones and unlabelled probes out of the three main readings.
+        internal static void AddZone(ThermalFrame values,string zone,double tenths,bool processorAndBoardOnly)
+        {
+            string part=Thermal.Zone(zone);
+            if(part==null || (processorAndBoardOnly && part==Thermal.Gpu)) return;
+            values.Add(part,zone.Split('\\').Last(),part==Thermal.Board ? "Motherboard" : part,"Windows ACPI",tenths/10d-273.15);
+        }
         static void ReadWindows(ManagementObject o,ThermalFrame values)
         {
-            string zone=Convert.ToString(o["Name"]);
-            string part=Thermal.Zone(zone);
-            if(part==null || o["HighPrecisionTemperature"]==null) return;
-            double c=Convert.ToDouble(o["HighPrecisionTemperature"],CultureInfo.InvariantCulture)/10d-273.15;
-            values.Add(part,zone.Split('\\').Last(),part==Thermal.Board ? "Motherboard" : part,"Windows ACPI",c);
+            if(o["HighPrecisionTemperature"]!=null)
+                AddZone(values,Convert.ToString(o["Name"]),Convert.ToDouble(o["HighPrecisionTemperature"],CultureInfo.InvariantCulture),false);
+        }
+        internal static void Acpi(ThermalFrame frame)
+        {
+            try
+            {
+                var values=new ThermalFrame();
+                var opt=new EnumerationOptions {ReturnImmediately=true,Rewindable=false,Timeout=TimeSpan.FromSeconds(2)};
+                using(var search=new ManagementObjectSearcher(@"root\wmi","SELECT InstanceName,CurrentTemperature FROM MSAcpi_ThermalZoneTemperature WHERE Active=TRUE",opt))
+                using(var rows=search.Get())
+                    foreach(ManagementObject item in rows) using(item)
+                        if(item["CurrentTemperature"]!=null)
+                            AddZone(values,Convert.ToString(item["InstanceName"]),Convert.ToDouble(item["CurrentTemperature"],CultureInfo.InvariantCulture),true);
+                frame.AddMissing(values);
+            }
+            catch(ManagementException) { }
+            catch(UnauthorizedAccessException) { }
+            catch(System.Runtime.InteropServices.COMException) { }
         }
         internal static void External(ThermalFrame values,string id,string name,string source,double value)
         {
@@ -93,7 +119,7 @@ namespace DialEX
         }
         void Fallback(string scope,string query,ThermalFrame frame,Action<ManagementObject,ThermalFrame> add)
         {
-            if(disabled.Contains(scope) || Thermal.Parts.All(frame.Has)) return;
+            if(disabled.Contains(scope) || (Thermal.Parts.All(frame.Has) && !frame.NeedsProcessor)) return;
             try
             {
                 var values=new ThermalFrame();
@@ -116,6 +142,7 @@ namespace DialEX
                 try { hardware.Read(frame); }
                 catch(Exception) { frame.Notes.Add("Lettura hardware incompleta."); }
             }
+            if(Connected) SensorSession.Sample(frame);
             foreach(string service in new[]{"LibreHardwareMonitor","OpenHardwareMonitor"})
                 Fallback(@"root\"+service,"SELECT Identifier, Name, Value FROM Sensor WHERE SensorType='Temperature'",frame,
                     (item,list)=>{
@@ -123,7 +150,11 @@ namespace DialEX
                             External(list,Convert.ToString(item["Identifier"]),Convert.ToString(item["Name"]),
                                 "WMI "+service,Convert.ToDouble(item["Value"],CultureInfo.InvariantCulture));
                     });
+            if(frame.NeedsProcessor || !frame.Has(Thermal.Board) || !frame.Has(Thermal.Gpu)) PublishedSensors.Read(frame);
             Fallback(@"root\cimv2","SELECT Name, HighPrecisionTemperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation",frame,ReadWindows);
+            if(admin && !Connected && (!frame.Has(Thermal.Cpu) || !frame.Has(Thermal.Board))) Acpi(frame);
+            if(frame.NeedsProcessor || !frame.Has(Thermal.Board))
+                frame.Notes.Add(SensorSetup.Hint(driver,admin || Connected));
             return frame;
         }
         public void Dispose() { if(hardware!=null) hardware.Dispose(); }
@@ -137,6 +168,12 @@ namespace DialEX
         static bool shuttingDown;
         static readonly AutoResetEvent changed=new AutoResetEvent(false);
         static Thread worker;
+        static int revision;
+        internal static void Refresh()
+        {
+            Interlocked.Increment(ref revision);
+            changed.Set();
+        }
         internal static IDisposable Watch(ThermalLog log)
         {
             lock(gate)
@@ -169,6 +206,7 @@ namespace DialEX
         {
             Thread.CurrentThread.CurrentCulture=CultureInfo.GetCultureInfo("it-IT");
             SensorReader reader=null;
+            int seen=-1;
             try
             {
                 while(true)
@@ -190,7 +228,13 @@ namespace DialEX
                     ThermalFrame frame;
                     try
                     {
-                        if(reader==null) reader=new SensorReader();
+                        int now=Volatile.Read(ref revision);
+                        if(reader!=null && (seen!=now || reader.Connected!=SensorSession.Active))
+                        {
+                            try { reader.Dispose(); } catch(Exception) { }
+                            reader=null;
+                        }
+                        if(reader==null) { reader=new SensorReader(); seen=now; }
                         frame=reader.Read();
                     }
                     catch(Exception)
@@ -201,7 +245,8 @@ namespace DialEX
                     // A new subscription must never receive a frame from before the pause.
                     lock(gate)
                     {
-                        foreach(var sink in pending) if(listeners.Contains(sink)) sink.Log.Push(frame);
+                        if(seen==Volatile.Read(ref revision) || reader==null)
+                            foreach(var sink in pending) if(listeners.Contains(sink)) sink.Log.Push(frame);
                     }
                     changed.WaitOne(2000);
                 }
@@ -224,6 +269,7 @@ namespace DialEX
         {
             Thread exiting;
             lock(gate) { shuttingDown=true; listeners.Clear(); exiting=worker; changed.Set(); }
+            SensorSession.Close();
             if(exiting!=null) exiting.Join(2000);
         }
     }

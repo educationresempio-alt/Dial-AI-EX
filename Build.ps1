@@ -16,7 +16,7 @@ try {
     $sources = @(Get-ChildItem -LiteralPath src -Filter '*.cs' | Sort-Object Name | ForEach-Object { $_.FullName })
     $flags = @('/nologo','/optimize+','/platform:x64','/codepage:65001','/warnaserror+',
         '/r:System.Management.dll','/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll',
-        '/r:System.Drawing.dll','/win32manifest:src\App.manifest',"/win32icon:$icon")
+        '/r:System.Drawing.dll','/r:System.ServiceProcess.dll','/win32manifest:src\App.manifest',"/win32icon:$icon")
     $flags += @(& .\packaging\Sensors.ps1 -Cache (Join-Path $build.FullName 'sensors'))
     & $cc @flags /target:winexe "/out:$exe" @sources
     if ($LASTEXITCODE) { throw 'Compilazione non riuscita.' }
