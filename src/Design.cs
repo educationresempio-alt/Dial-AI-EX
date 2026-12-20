@@ -18,6 +18,17 @@ namespace DialEX
             return Color.FromArgb((bg.R*(100-pct)+fg.R*pct)/100,(bg.G*(100-pct)+fg.G*pct)/100,(bg.B*(100-pct)+fg.B*pct)/100);
         }
 
+        // ButtonBase can skip background painting. Cover the whole buffer, including
+        // the rounded corners, before drawing any transparent or antialiased pixels.
+        internal static void PaintSurface(Control control,Graphics g)
+        {
+            var parent=control.Parent;
+            var panel=parent as PanelEx;
+            Color color=panel!=null && panel.Card ? panel.Fill : parent==null ? UI.Canvas : parent.BackColor;
+            using(var brush=new SolidBrush(color.A==255 ? color : UI.Canvas))
+                g.FillRectangle(brush,control.ClientRectangle);
+        }
+
         [DllImport("dwmapi.dll")]
         static extern int DwmSetWindowAttribute(IntPtr hwnd,int attr,ref int value,int size);
         [DllImport("uxtheme.dll",CharSet=CharSet.Unicode)]
@@ -181,9 +192,9 @@ namespace DialEX
         bool hover,held;
         internal DialButton()
         {
+            FlatStyle=FlatStyle.Flat; FlatAppearance.BorderSize=0;
             SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|
-                ControlStyles.SupportsTransparentBackColor|ControlStyles.ResizeRedraw,true);
-            FlatStyle=FlatStyle.Flat; FlatAppearance.BorderSize=0; BackColor=Color.Transparent;
+                ControlStyles.Opaque|ControlStyles.ResizeRedraw,true);
             UseVisualStyleBackColor=false; Cursor=Cursors.Hand; ForeColor=UI.Ink;
         }
         protected override void OnMouseEnter(EventArgs e) { hover=true; Invalidate(); base.OnMouseEnter(e); }
@@ -193,7 +204,9 @@ namespace DialEX
         protected override void OnEnabledChanged(EventArgs e) { Cursor=Enabled?Cursors.Hand:Cursors.Default; Invalidate(); base.OnEnabledChanged(e); }
         protected override void OnPaint(PaintEventArgs e)
         {
-            var g=e.Graphics; g.SmoothingMode=SmoothingMode.AntiAlias;
+            var g=e.Graphics;
+            UI.PaintSurface(this,g);
+            g.SmoothingMode=SmoothingMode.AntiAlias;
             float s=g.DpiX/96f;
             Color fill=UI.Raised, fg=UI.Ink;
             Color? stroke=UI.Edge;
@@ -235,12 +248,13 @@ namespace DialEX
         internal SwitchBox()
         {
             SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|
-                ControlStyles.ResizeRedraw|ControlStyles.SupportsTransparentBackColor,true);
-            BackColor=Color.Transparent; ForeColor=UI.Ink; Cursor=Cursors.Hand;
+                ControlStyles.ResizeRedraw|ControlStyles.Opaque,true);
+            ForeColor=UI.Ink; Cursor=Cursors.Hand;
         }
         protected override void OnPaint(PaintEventArgs e)
         {
             var g=e.Graphics;
+            UI.PaintSurface(this,g);
             float s=g.DpiX/96f;
             g.SmoothingMode=SmoothingMode.AntiAlias;
             var bounds=new RectangleF(1,(Height-18*s)*.5f,32*s,18*s);

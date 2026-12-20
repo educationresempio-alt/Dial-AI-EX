@@ -512,6 +512,72 @@ namespace DialEX
             }
         }
 
+        // Recreate a reused WinForms buffer after the temperature labels were drawn.
+        // DrawToBitmap alone starts with a clean surface and cannot expose this defect.
+        static byte[] DrawOver(Control control,bool reuse,Color background)
+        {
+            using(var bmp=new Bitmap(control.Width,control.Height))
+            using(var data=new MemoryStream())
+            {
+                using(var g=Graphics.FromImage(bmp))
+                {
+                    g.Clear(reuse ? Color.Magenta : background);
+                    if(reuse) UI.Text(g,"39 °C  120 s",control.Font,UI.Accent,control.ClientRectangle);
+                    using(var paint=new PaintEventArgs(g,control.ClientRectangle))
+                    {
+                        var method=control.GetType().GetMethod("OnPaint",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+                        method.Invoke(control,new object[]{paint});
+                    }
+                }
+                bmp.Save(data,System.Drawing.Imaging.ImageFormat.Bmp);
+                return data.ToArray();
+            }
+        }
+
+        static bool CleanRedraw(Control item,Color background)
+        {
+            return DrawOver(item,true,background).SequenceEqual(DrawOver(item,false,background));
+        }
+
+        static void VerifyRedraw(Journal demo)
+        {
+            using(var win=new MainWindow(demo))
+            {
+                win.FormBorderStyle=FormBorderStyle.None;
+                win.ShowInTaskbar=false;
+                win.StartPosition=FormStartPosition.Manual;
+                win.Location=new Point(-30000,-30000);
+                win.Opacity=0;
+                win.Show();
+                win.PreviewTemperatures(new TemperatureReport());
+                var buttons=Children<DialButton>(win).ToArray();
+                var tabs=buttons.Where(b=>b.Kind==ActionStyle.Sidebar).ToArray();
+                var times=buttons.Where(b=>b.Kind==ActionStyle.Segment).ToArray();
+                float scale;
+                using(var graphics=win.CreateGraphics()) scale=graphics.DpiX/96f;
+                Check(tabs.Length==5 && tabs.All(b=>CleanRedraw(b,UI.Rail)),"Menu senza residui di temperatura sullo sfondo riutilizzato");
+                Check(times.Length==4 && times.All(b=>CleanRedraw(b,UI.Rail)),"Durate senza numeri sovrapposti, inclusi angoli e stato attivo");
+                foreach(var b in times) b.PerformClick();
+                tabs.Single(b=>b.Text=="Analisi").PerformClick();
+                win.MinimumSize=Size.Empty;
+                win.ClientSize=new Size((int)(850*scale),(int)(570*scale));
+                Application.DoEvents();
+                Check(tabs.All(b=>b.Compact && CleanRedraw(b,UI.Rail)) && times.All(b=>CleanRedraw(b,UI.Rail)),
+                    "Menu compatto dopo cambi di pagina, durata e dimensioni");
+                win.ClientSize=new Size((int)(1220*scale),(int)(814*scale));
+                tabs.Single(b=>b.Text=="Temperature").PerformClick();
+                Application.DoEvents();
+                Check(tabs.All(b=>!b.Compact && CleanRedraw(b,UI.Rail)) && times.All(b=>CleanRedraw(b,UI.Rail)),
+                    "Ritorno alle temperature a larghezza normale");
+            }
+            using(var host=new PanelEx(true) { Fill=UI.Surface })
+            using(var control=new SwitchBox { Width=350,Height=30,Text="Controllo" })
+            {
+                host.Controls.Add(control);
+                Check(CleanRedraw(control,UI.Surface),"Interruttore ridisegnato sul fondo della scheda");
+            }
+        }
+
         static void VerifyAutomatic(Journal demo)
         {
             string path="";
@@ -750,6 +816,7 @@ namespace DialEX
             try
             {
                 var j = new Journal(Path.GetFullPath(Path.Combine("build","test-" + Guid.NewGuid().ToString("N"))));
+                VerifyRedraw(j);
                 Check(App.Name=="Dial EX" && Journal.DataPath(j.Root)==Path.Combine(j.Root,"Dial EX"),"Nuova cartella per la prima installazione");
                 string legacy=Path.Combine(j.Root,"Scopri Rallentamento EX");
                 Directory.CreateDirectory(legacy);

@@ -121,3 +121,12 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Distribuzione | Integrato il pacchetto del servizio con verifica SHA-256 nell’eseguibile portatile e in quello distribuito con l’MSI. Corretto l’ambito delle variabili dello script di compilazione per conservare i parametri del compilatore. Aggiunti installazione facoltativa, stato e accesso alla gestione delle app da Configura sensori. |
 | Verifica | Superate 141 verifiche automatiche. Usati canali di prova e sonde simulate per controllare riconnessione, identità errata, diritti di sola lettura e interfaccia. Verificati anche l’aggiornamento dalla 2.3.0, l’installazione del servizio, due aperture successive e una scansione da terminale durante il monitoraggio. Nessuna autorizzazione richiesta alle riaperture. Verificata la configurazione di avvio automatico senza riavviare Windows. |
 | Ripristino | Verificata l’integrità dei rapporti preesistenti. Servizio lasciato attivo per il monitoraggio richiesto. Rimozione separata disponibile dalle impostazioni delle app di Windows. |
+
+## 21 dicembre 2026 · Dial EX 2.4.1
+
+| Fase | Intervento e verifica |
+|---|---|
+| Difetto | Riprodotte con dati sintetici le tracce dei numeri delle temperature nei pulsanti inattivi. Il test di ridisegno su una superficie già utilizzata falliva con la 2.4.0. |
+| Correzione | I pulsanti e l’interruttore personalizzato ridisegnano il fondo opaco del contenitore per tutta la loro superficie, compresi gli angoli, prima di disegnare icone, bordi e testo. |
+| Verifica | Superate 146 verifiche automatiche. Aggiunti confronti tra superfici pulite e già disegnate per menu, durate e interruttore. Provati i cambi di pagina e il passaggio dalla vista compatta a quella estesa. |
+| Aggiornamento | Verificati aggiornamento MSI dalla 2.4.0, collegamento Start, integrità dei rapporti preesistenti e funzionamento dei sensori. Controllati i pulsanti con i dati in tempo reale dopo il passaggio da 30 a 120 secondi e ritorno e il cambio fra Analisi e Temperature. Ripristinata la durata iniziale. Servizio invariato. |

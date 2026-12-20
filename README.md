@@ -2,7 +2,7 @@
 
 Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, distingue i processi avviati da ChatGPT e Codex e permette di chiudere una singola istanza dopo la conferma. Il registro conserva le prove e gli interventi.
 
-[Scarica la versione 2.4.0](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.4.0) · [Registro tecnico](docs/INTERVENTI.md)
+[Scarica la versione 2.4.1](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.4.1) · [Registro tecnico](docs/INTERVENTI.md)
 
 ![Schermata di analisi con dati simulati](docs/anteprima.png)
 
@@ -21,7 +21,7 @@ Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, d
 
 Dial EX è il nuovo nome di Scopri Rallentamento EX. L’installer aggiorna la versione precedente e sostituisce il collegamento nel menu Start. I vecchi rapporti HTML conservano la grafica originale. I nuovi rapporti usano il tema scuro e uno stile chiaro per la stampa.
 
-La versione 2.4.0 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Su Windows 11 Pro x64 sono stati verificati l’aggiornamento dalla 2.3.0, l’installazione del servizio e due avvii consecutivi.
+La versione 2.4.1 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Su Windows 11 Pro x64 sono stati verificati l’aggiornamento dalla 2.4.0 e il monitoraggio automatico con il servizio già attivo. La 2.4.1 corregge le scritte sovrapposte nel menu laterale e sui pulsanti delle durate.
 
 | File della release | Uso |
 |---|---|
@@ -156,4 +156,4 @@ La durata da riga di comando va da 3 a 120 secondi. Il codice di uscita è 0 per
 
 Su Windows x64 servono PowerShell, il compilatore C# di .NET Framework 4.8 e il runtime .NET 8 o 9. Dalla radice del progetto esegui `.\Build.ps1 -Test`. L’output è in `dist`. La prima compilazione scarica i componenti dei sensori, le licenze e l’installer originale di PawnIO. Windows ne verifica la firma. WiX 5.0.2 viene usato anche per incorporare il pacchetto del servizio nella versione portatile. Gli script verificano le impronte SHA-256. Per omettere il pacchetto MSI dell’app principale usa `.\Build.ps1 -PortableOnly -Test`. La distribuzione incorpora le librerie originali senza modificarle. I riferimenti ai pacchetti, ai sorgenti e alle licenze sono disponibili in **Temperature → Configura sensori → Licenze e sorgenti**.
 
-I test usano dati simulati e cartelle isolate in `build`. Il test dei comandi crea due copie temporanee del solo eseguibile di prova. Verifica che il primo pulsante di terminazione agisca su una sola copia e che l'altra riceva la richiesta di chiusura normale. I processi di prova si chiudono anche in caso di interruzione del collaudo. I test del lettore usano un processo con sonde simulate senza elevazione. Verificano i due installer incorporati senza avviarli e provano il servizio con dati simulati. Per i test grafici serve una sessione desktop Windows.
+I test usano dati simulati e cartelle isolate in `build`. Il test dei comandi crea due copie temporanee del solo eseguibile di prova. Verifica che il primo pulsante di terminazione agisca su una sola copia e che l'altra riceva la richiesta di chiusura normale. I processi di prova si chiudono anche in caso di interruzione del collaudo. I test del lettore usano un processo con sonde simulate senza elevazione. Verificano i due installer incorporati senza avviarli e provano il servizio con dati simulati. I test grafici verificano anche il ridisegno dei pulsanti su una superficie che contiene già del testo. Serve una sessione desktop Windows.
