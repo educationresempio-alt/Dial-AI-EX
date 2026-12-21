@@ -130,3 +130,14 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Correzione | I pulsanti e l’interruttore personalizzato ridisegnano il fondo opaco del contenitore per tutta la loro superficie, compresi gli angoli, prima di disegnare icone, bordi e testo. |
 | Verifica | Superate 146 verifiche automatiche. Aggiunti confronti tra superfici pulite e già disegnate per menu, durate e interruttore. Provati i cambi di pagina e il passaggio dalla vista compatta a quella estesa. |
 | Aggiornamento | Verificati aggiornamento MSI dalla 2.4.0, collegamento Start, integrità dei rapporti preesistenti e funzionamento dei sensori. Controllati i pulsanti con i dati in tempo reale dopo il passaggio da 30 a 120 secondi e ritorno e il cambio fra Analisi e Temperature. Ripristinata la durata iniziale. Servizio invariato. |
+
+## 21 dicembre 2026 · Dial EX 2.4.2
+
+| Fase | Intervento e verifica |
+|---|---|
+| Diagnosi | Il pulsante di gestione richiedeva una scansione della sessione corrente. Il calcolo della CPU scartava dall’elenco gestibile le istanze ancora presenti con consumo nullo. Confrontati in sola lettura gli orari di avvio restituiti dai contatori e da Windows. |
+| Correzione | Mantenute le istanze attive a CPU zero. Il pulsante indica come selezionare la riga. Dai rapporti salvati parte una ricerca locale per nome esatto, con percorso attuale, ora di avvio e selezione esplicita del PID anche per un solo risultato. Il rapporto resta invariato. |
+| Protezioni | Aggiunto il confronto del percorso prima della chiusura. Rimangono i controlli su PID, ora di avvio, utente, sessione e processi protetti. La protezione degli agenti resta attiva anche se il genitore rilevato nel rapporto è già uscito. |
+| Classificazione | Le nuove scansioni riconoscono le altre istanze dello stesso eseguibile di Dial EX dal percorso. Verificato con dati sintetici che un omonimo in una cartella diversa resti separato. |
+| Collaudo | Superate 153 verifiche nella prima compilazione e 154 nella versione finale. Provati l’apertura dal rapporto salvato, l’annullamento, l’assenza di risultati e il blocco con percorso o ora di avvio diversi. Terminata una copia temporanea di prova con CPU simulata allo 0%. Chiusa normalmente la seconda copia. |
+| Installazione e ripristino | Conservati i pacchetti precedenti e verificato l’aggiornamento MSI dalla 2.4.1. Controllati collegamento Start, integrità dei rapporti e lettura dei tre gruppi di sensori. Verificati sulla versione installata il blocco della diagnostica e l’abilitazione del comando dopo la selezione di un PID, senza inviare richieste di chiusura. Ripristinati filtro e scheda iniziali. Nessun intervento su servizio o driver. |

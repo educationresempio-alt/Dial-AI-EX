@@ -8,7 +8,7 @@ namespace DialEX
     internal static class App
     {
         public const string Name = "Dial EX";
-        public const string Version = "2.4.1";
+        public const string Version = "2.4.2";
         public const string Other = "Fuori dagli agenti";
         public const string Agents = "ChatGPT / Codex";
         public const string Child = "Avviati dagli agenti";
@@ -67,6 +67,7 @@ namespace DialEX
         internal readonly string Name, Group, Scan;
         internal readonly bool FromAgent;
         internal Work Row;
+        internal string ImagePath { get { return Row == null ? null : Row.ImagePath; } }
         internal double Mean, Last;
         internal bool Ended;
 
@@ -200,6 +201,7 @@ namespace DialEX
     {
         readonly int self;
         readonly Func<Proc,string> resolveImage;
+        static readonly string ApplicationPath=typeof(Analyzer).Assembly.Location;
         readonly Report r;
         readonly Dictionary<string, Work> tasks = new Dictionary<string, Work>(StringComparer.Ordinal);
         Dictionary<int, Instance> last = new Dictionary<int, Instance>();
@@ -257,11 +259,12 @@ namespace DialEX
             foreach(Proc p in sample.Procs.Values)
             {
                 if(p.Id<=0)continue;
-                bool own=p.Id==self || SensorSession.IsReader(p.Id) || AutomaticSensors.IsReader(p);
-                string group=own ? App.Self : Group(p,sample.Procs,self);
                 Instance instance;
                 bool same=last.TryGetValue(p.Id,out instance) && p.Born>0 && instance.Born==p.Born && instance.Name==p.Name;
                 string image=same ? instance.Row.ImagePath : resolveImage==null ? null : resolveImage(p);
+                bool own=p.Id==self || SensorSession.IsReader(p.Id) || AutomaticSensors.IsReader(p)
+                    || (image!=null && string.Equals(image,ApplicationPath,StringComparison.OrdinalIgnoreCase));
+                string group=own ? App.Self : Group(p,sample.Procs,self);
                 string package=same?instance.Row.PackageName:p.PackageName;
                 bool service=same?instance.Row.IsService:p.Service;
                 bool kernel=p.Id==4 && string.Equals(p.Name,"System",StringComparison.OrdinalIgnoreCase);
@@ -360,7 +363,7 @@ namespace DialEX
             foreach (var item in last.Values)
             {
                 item.Row.InFinalSample=true;
-                if (item.Born <= 0 || item.Mean <= 0) continue;
+                if (item.Born <= 0) continue;
                 item.Mean = App.Round(item.Mean / r.Seconds);
                 item.Row.Live.Add(item);
             }

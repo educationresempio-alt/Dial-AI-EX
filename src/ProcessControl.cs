@@ -31,7 +31,9 @@ namespace DialEX
         {
             if (item == null || item.Born <= 0 || item.Id <= 4) return "Processo di sistema o identità incompleta.";
             if (item.Ended) return "Processo già terminato.";
-            if (item.Group == App.Self || Excluded.Contains(item.Name))
+            if (item.Group == App.Self || item.Name.Equals("Dial-EX",StringComparison.OrdinalIgnoreCase))
+                return "Dial EX protegge la diagnostica. Per chiudere l’app usa la X della finestra.";
+            if (Excluded.Contains(item.Name))
                 return "Processo protetto. Chiusura non disponibile.";
             using (var me = Process.GetCurrentProcess())
                 if (item.Id == me.Id) return "Dial EX è protetto.";
@@ -91,6 +93,8 @@ namespace DialEX
             string path = buffer.ToString();
             if (!string.Equals(Path.GetFileNameWithoutExtension(path),item.Name,StringComparison.OrdinalIgnoreCase))
                 return "Il nome del processo è cambiato. Ripeti la scansione.";
+            if (!string.IsNullOrEmpty(item.ImagePath) && !string.Equals(path,item.ImagePath,StringComparison.OrdinalIgnoreCase))
+                return "Il percorso del processo è cambiato. Ripeti la scansione.";
             string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
             if (string.IsNullOrEmpty(windows) || path.StartsWith(windows + @"\",StringComparison.OrdinalIgnoreCase))
                 return "Componente di Windows protetto.";
@@ -180,7 +184,8 @@ namespace DialEX
                 return "Operazione annullata.";
             }
             // If the request cannot be logged, do not send it.
-            journal.Add("Richiesta",action + " · " + who + " · CPU media " + App.Pc(item.Mean) + ".",item.Scan);
+            journal.Add("Richiesta",action + " · " + who + (item.Mean<0 ? " · verifica in tempo reale" :
+                " · CPU media " + App.Pc(item.Mean)) + ".",item.Scan);
             string result;
             try { result = Apply(item,force); }
             catch (Exception ex) { result = "Operazione non verificata (" + ex.GetType().Name + "). Ripeti la scansione."; }

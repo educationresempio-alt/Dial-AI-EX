@@ -2,7 +2,7 @@
 
 Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, distingue i processi avviati da ChatGPT e Codex e permette di chiudere una singola istanza dopo la conferma. Il registro conserva le prove e gli interventi.
 
-[Scarica la versione 2.4.1](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.4.1) · [Registro tecnico](docs/INTERVENTI.md)
+[Scarica la versione 2.4.2](https://github.com/educationresempio-alt/Scopri-Rallentamento-EX/releases/tag/v2.4.2) · [Registro tecnico](docs/INTERVENTI.md)
 
 ![Schermata di analisi con dati simulati](docs/anteprima.png)
 
@@ -21,7 +21,7 @@ Diagnostica locale delle prestazioni per Windows. Misura carico e temperature, d
 
 Dial EX è il nuovo nome di Scopri Rallentamento EX. L’installer aggiorna la versione precedente e sostituisce il collegamento nel menu Start. I vecchi rapporti HTML conservano la grafica originale. I nuovi rapporti usano il tema scuro e uno stile chiaro per la stampa.
 
-La versione 2.4.1 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Su Windows 11 Pro x64 sono stati verificati l’aggiornamento dalla 2.4.0 e il monitoraggio automatico con il servizio già attivo. La 2.4.1 corregge le scritte sovrapposte nel menu laterale e sui pulsanti delle durate.
+La versione 2.4.2 è destinata a Windows 10 e 11 x64 con .NET Framework 4.8 o successivo. Su Windows 11 Pro x64 sono stati verificati l’aggiornamento dalla 2.4.1 e il monitoraggio automatico con il servizio già attivo. **Termina processo…** funziona anche dai rapporti salvati e per i programmi attivi con CPU allo 0%.
 
 | File della release | Uso |
 |---|---|
@@ -105,7 +105,7 @@ Avvia una nuova scansione e seleziona **Da verificare**. Apri **Dettagli** per l
 | Servizio | Il processo era associato a un servizio in esecuzione. Il file non era accessibile per la verifica. Anche i programmi di terze parti possono registrare servizi. |
 | Da verificare | Firma assente, errore di integrità, cartella temporanea o nome di sistema in un contesto insolito. Anche programmi legittimi possono rientrare in questa categoria. |
 | Non verificabile | Percorso, firma o editore non confermabili con i dati disponibili. Può trattarsi di un processo protetto o già terminato. |
-| Dial EX | L’istanza del programma che esegue la diagnosi. |
+| Dial EX | L’app che esegue la diagnosi, le altre istanze dello stesso eseguibile riconosciute dal percorso e i lettori di sensori identificati dall’app. |
 | Dati precedenti | La scansione salvata non contiene informazioni sulla firma. Per ottenerle serve una nuova scansione. |
 
 La categoria descrive le prove disponibili sul file al momento della scansione. **Un file senza firma non dimostra un’infezione e una firma valida non esclude un malware.** La verifica locale usa [WinVerifyTrust](https://learn.microsoft.com/en-us/windows/win32/api/wintrust/nf-wintrust-winverifytrust), le firme incorporate e i cataloghi presenti sul PC. Il programma non richiede verifiche di revoca online. La classificazione riguarda il file su disco e lascia inalterate le protezioni sulla chiusura dei processi.
@@ -118,15 +118,15 @@ Vengono elencati anche i processi presenti nell’ultimo campione con CPU media 
 
 ## Come chiudere un processo
 
-1. Esegui una nuova scansione nell'app e seleziona la riga del programma. **Termina processo…** apre il dettaglio. La scansione da sola non chiude nulla.
-2. Scegli una singola istanza. Confronta il PID (identificativo del processo), l'ora di avvio, la CPU media e quella dell'ultimo intervallo. Le percentuali appartengono alla scansione. Se è passato del tempo, ripeti la misura.
+1. In **Analisi**, seleziona la riga del programma e premi **Termina processo…**. Si apre l’elenco delle istanze. L’apertura della finestra non chiude alcun programma.
+2. Controlla il PID (identificativo del processo) e l’ora di avvio. In una scansione appena eseguita puoi confrontare anche le percentuali CPU. Da un rapporto salvato Dial EX cerca i processi attivi adesso con lo stesso nome. Potrebbero essere programmi diversi da quello misurato. Controlla il percorso e seleziona il PID anche quando compare una sola riga.
 3. Salva il lavoro. Preferisci **Chiedi chiusura** quando il programma ha una finestra. Se compare una richiesta di salvataggio, rispondi nella finestra del programma. Dial EX non passa automaticamente alla terminazione forzata.
 4. Se occorre interrompere il processo, scegli **Termina processo** e conferma dopo aver ricontrollato nome, PID e ora di avvio. **La terminazione forzata può far perdere il lavoro non salvato.** Dial EX invia il comando solo all'istanza scelta. L'app interessata potrebbe a sua volta chiudere altre finestre o riavviare il processo.
 5. Controlla l'esito nel **Registro** e ripeti la scansione. Se la chiusura richiede tempo, la voce indica che la richiesta è stata inviata e l'uscita resta da verificare.
 
 Blender, ChatGPT, Codex e i processi riconosciuti come avviati dagli agenti richiedono un'autorizzazione aggiuntiva per la singola istanza. L'attivazione dell'interruttore da sola non interrompe nulla. L'autorizzazione si azzera quando cambi selezione.
 
-La gestione è disponibile solo per le istanze con attività CPU misurata ancora presenti nell'ultimo campione della scansione corrente. I rapporti ricaricati dal disco, inclusi quelli della versione precedente, restano in sola lettura. Prima dell'azione Dial EX ricontrolla identità, utente e sessione. Blocca componenti di Windows, processi critici, RustDesk, Dial EX e identità non verificabili. Non richiede elevazione. Se il programma è già uscito o l'identificativo è stato riutilizzato, ripeti la scansione.
+Anche i processi con CPU allo 0% possono essere attivi. Per la scansione corrente Dial EX usa le istanze presenti nell’ultimo campione. I rapporti salvati restano invariati e non contengono PID utilizzabili per la chiusura. Prima di agire Dial EX ricontrolla identità, percorso se disponibile, utente e sessione. Blocca componenti di Windows, processi critici, RustDesk, Dial EX e identità non verificabili. Non richiede elevazione. Per uscire da Dial EX usa la **X** della finestra.
 
 ## Come leggere i risultati
 

@@ -172,7 +172,7 @@ namespace DialEX
             };
             Reload();SelectPage(0);Display(saved.FirstOrDefault());LayoutAll();
             status.Text=current==null ? "La scansione è in sola lettura. I dati restano su questo PC." :
-                "Rapporto salvato. Avvia una nuova scansione per gestire i processi attivi.";
+                "Rapporto salvato. Seleziona una riga e scegli «Termina processo…» per cercare le istanze attive adesso.";
         }
         void SetDuration(int index)
         {
@@ -443,7 +443,7 @@ namespace DialEX
             if(stop==null) status.Text=n==1 ? "Le note sono salvate solo su questo PC." :
                 n==2 ? "Seleziona una scansione e premi «Mostra analisi» oppure fai doppio clic sulla riga." :
                 current==null ? "La scansione è in sola lettura. I dati restano su questo PC." :
-                current==liveReport ? "Seleziona un processo per gestirlo." : "Avvia una nuova scansione per gestire i processi attivi.";
+                "Seleziona una riga e scegli «Termina processo…» per verificare le istanze attive.";
             if(n==1) RefreshLog();
             if(n==3) OpenTemperatures();
             if(n==0) UpdateManage();
@@ -599,6 +599,7 @@ namespace DialEX
                 context.Text="Processi · "+processes.RowCount;
                 categoryFilter.Text=selectedFilter;
                 ReviewCount((int)(processesBox.Width/scale));
+                processes.CurrentCell=null;
                 processes.ClearSelection();UpdateManage();
             }
             finally { processes.ResumeLayout(); }

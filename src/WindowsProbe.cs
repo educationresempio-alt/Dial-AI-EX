@@ -120,10 +120,35 @@ namespace DialEX
             }
         }
 
-        void Processes(Sample s)
+        // A saved report supplies only a search term. Rebuild identities and ancestry
+        // from one current snapshot, without copying any PID or CPU value from disk.
+        internal static Instance[] Running(string name,string lookup,bool agentHistory)
+        {
+            var sample=new Sample();
+            Processes(sample,false);
+            using(var me=Process.GetCurrentProcess())
+                return MatchRunning(sample,name,lookup,me.Id,ProcessControl.ImagePath,agentHistory);
+        }
+
+        internal static Instance[] MatchRunning(Sample sample,string name,string lookup,int self,Func<Proc,string> resolve,bool agentHistory=false)
+        {
+            var matches=new List<Instance>();
+            foreach(var p in sample.Procs.Values)
+            {
+                if(p.Id<=4 || p.Born<=0 || !string.Equals(p.Name,name,StringComparison.OrdinalIgnoreCase))continue;
+                string path=resolve(p);
+                if(string.IsNullOrEmpty(path))continue;
+                string group=Analyzer.Group(p,sample.Procs,self);
+                matches.Add(new Instance(p,group,lookup,agentHistory) {
+                    Row=new Work {Name=p.Name,Group=group,ImagePath=path}, Mean=-1, Last=-1 });
+            }
+            return matches.OrderByDescending(x=>x.Born).ToArray();
+        }
+
+        static void Processes(Sample s,bool details)
         {
             string fields="Name,IDProcess,CreatingProcessID,ElapsedTime,Timestamp_Sys100NS,PercentProcessorTime";
-            if(processDetails)fields+=",WorkingSetPrivate,IOReadBytesPersec,IOWriteBytesPersec";
+            if(details)fields+=",WorkingSetPrivate,IOReadBytesPersec,IOWriteBytesPersec";
             Read("SELECT "+fields+" FROM Win32_PerfRawData_PerfProc_Process",o=>
             {
                 string name=Convert.ToString(o["Name"]);
@@ -137,7 +162,7 @@ namespace DialEX
                 }
                 var item=new Proc {Id=id, Parent=(int)Counter(o["CreatingProcessID"]), Born=Counter(o["ElapsedTime"]),
                     Name=Regex.Replace(name,@"#\d+$",""), Ticks=Counter(o["PercentProcessorTime"])};
-                if(processDetails)
+                if(details)
                 {
                     item.RamBytes=Counter(o["WorkingSetPrivate"]);
                     item.ReadBytes=Counter(o["IOReadBytesPersec"]);
@@ -150,14 +175,14 @@ namespace DialEX
         Sample ReadCounters()
         {
             var s=new Sample();
-            try { Processes(s); }
+            try { Processes(s,processDetails); }
             catch(ManagementException e)
             {
                 if(!processDetails || e.ErrorCode==ManagementStatus.Timedout)throw;
                 processDetails=false;
                 report.Warn("Contatori estesi non disponibili. Misura dei processi limitata alla CPU.");
                 s=new Sample();
-                Processes(s);
+                Processes(s,processDetails);
             }
             if (s.Time == 0 || s.Procs.Count == 0)
                 throw new InvalidOperationException("Windows non ha restituito i contatori CPU necessari per la scansione.");

@@ -106,8 +106,8 @@ namespace DialEX
             Check(reads==4 && report.Processes.Count==5,"Eseguibile verificato una volta per scansione, anche fra origini diverse");
             Check(report.Processes.Count(p=>p.Name=="host" && p.Group==App.Other)==2 &&
                 report.Processes.Single(p=>p.Category==ProcessCategory.Review).Live.Single().Id==12,"Stesso nome in due cartelle, identità separate");
-            Check(report.Other==70 && report.Child==10 && report.Direct==10 && report.Processes.Single(p=>p.Name=="idleApp").Live.Count==0,
-                "Quote CPU indipendenti dalla categoria e righe inattive in sola lettura");
+            Check(report.Other==70 && report.Child==10 && report.Direct==10 && report.Processes.Single(p=>p.Name=="idleApp").Live.Single().Mean==0,
+                "Quote CPU indipendenti dalla categoria e istanza inattiva ancora presente");
             string html=Html.Render(report,null);
             Check(html.Contains("Firma &lt;test&gt;") && html.Contains("Solo da verificare") && !html.Contains("Altri processi") &&
                 !html.Contains(@"Q:\Example"),"Rapporto categorizzato, filtro HTML ed escape dei dati");
@@ -408,6 +408,26 @@ namespace DialEX
         }
         static void VerifyControls(Journal j)
         {
+            var sample=new Sample();
+            Put(sample,77,0,"codex",1,0);
+            Put(sample,78,77,"demo",2,0);
+            Put(sample,79,0,"demo-helper",3,0);
+            Put(sample,80,0,"demo",4,0);
+            var match=WindowsProbe.MatchRunning(sample,"DEMO","check",0,p=>p.Id==80?null:@"Q:\Test\demo.exe").Single();
+            Check(match.Id==78 && match.Scan=="check" && match.Mean<0 && ProcessControl.ExtraProtection(match),
+                "Verifica attuale con nome esatto, percorso leggibile e protezione degli agenti");
+            sample.Procs.Remove(77);
+            Check(ProcessControl.ExtraProtection(WindowsProbe.MatchRunning(sample,"demo","check",0,
+                p=>p.Id==80?null:@"Q:\Test\demo.exe",true).Single()),
+                "La protezione degli agenti resta attiva anche se il genitore non è più visibile");
+            var testA=new Sample {Time=100000000};
+            var testB=new Sample {Time=110000000};
+            Put(testB,81,0,"Dial-EX",100000001,1000000);
+            Put(testB,82,0,"Dial-EX",100000002,2000000);
+            var dual=new Report {Logical=1};
+            var testEngine=new Analyzer(dual,0,p=>p.Id==81?typeof(Analyzer).Assembly.Location:@"Q:\Other\Dial-EX.exe");
+            testEngine.Add(testA,testB);testEngine.Finish();
+            Check(dual.Diagnostic==10 && dual.Other==20,"Seconda istanza della stessa app distinta dall’omonimo in altra cartella");
             var fake = new Proc { Id=60001, Born=12345678, Name="blender" };
             Check(ProcessControl.ExtraProtection(new Instance(fake,App.Other,"",false)),"Blender protetto anche senza genitore");
             fake.Name="python";
@@ -428,16 +448,60 @@ namespace DialEX
                 Application.DoEvents();
                 var manage=Children<Button>(win).Single(button=>button.Text=="Termina processo…");
                 var table=Children<DataGridView>(win).Single(c=>c.Visible);
+                table.ClearSelection();
+                manage.PerformClick();
+                Check(table.SelectedRows.Count==0 && Children<Label>(win).Any(l=>l.Text.Contains("Seleziona la riga del programma")),
+                    "Senza selezione il pulsante spiega come scegliere la riga senza decidere per l’utente");
                 table.Rows[0].Selected=true;
-                Check(!manage.Enabled,"Cronologia in sola lettura");
+                var stored=(Work)table.Rows[0].Tag;
+                Check(manage.Enabled && stored.Live.Count==0,"Rapporto salvato senza identità operative, ricerca disponibile");
                 Check(SpinWait.SpinUntil(()=>WorkerReady(first) && WorkerReady(second) &&
                     second.MainWindowHandle!=IntPtr.Zero,10000),"Entrambi i processi di prova sono pronti e appartengono al test");
                 var ownA=Owned(first); var ownB=Owned(second);
+                stored.Name=ownA.Name;
+                var snapshot=new Sample();
+                snapshot.Procs[ownA.Id]=ownA;
+                win.TestLookup=(name,id)=>WindowsProbe.MatchRunning(snapshot,name,id,0,ProcessControl.ImagePath);
+                bool opened=false,unselected=false,active=false,cancelled=false;
+                using(var timer=new System.Windows.Forms.Timer {Interval=50})
+                {
+                    timer.Tick+=delegate {
+                        var screen=win.OwnedForms.OfType<MainWindow.ProcessDialog>().FirstOrDefault();
+                        if(screen==null || !screen.Visible)return;
+                        timer.Stop();
+                        try
+                        {
+                            opened=true;
+                            var entries=Children<DataGridView>(screen).Single();
+                            var end=Children<Button>(screen).Single(o=>o.Text=="Termina processo");
+                            unselected=entries.RowCount==1 && entries.SelectedRows.Count==0 && !end.Enabled;
+                            if(!unselected)return;
+                            screen.TestConfirmation=(item,hard)=>{cancelled=hard && Ours(first,item);return false;};
+                            entries.Rows[0].Selected=true;
+                            active=end.Enabled && ((Instance)entries.Rows[0].Tag).ImagePath==Application.ExecutablePath;
+                            end.PerformClick();
+                        }
+                        finally { screen.Close(); }
+                    };
+                    timer.Start();
+                    manage.PerformClick();
+                }
+                Check(opened && unselected,"Il pulsante principale apre il controllo attuale senza preselezionare neanche il PID unico");
+                Check(active && cancelled && !first.HasExited && stored.Live.Count==0,"Annullamento dalla cronologia senza modificare il rapporto o il processo");
+                snapshot.Procs.Clear();
+                using(var empty=new MainWindow.ProcessDialog(win,stored))
+                {
+                    empty.Opacity=0;empty.Show(win);Application.DoEvents();
+                    Check(!Children<Button>(empty).Single(o=>o.Text=="Termina processo").Enabled &&
+                        Children<Label>(empty).Any(l=>l.Text.Contains("Nessuna istanza verificabile")),
+                        "Processo assente spiegato nella finestra, terminazione bloccata");
+                    empty.Close();
+                }
                 var a=new Sample { Time=DateTime.UtcNow.ToFileTimeUtc(), Idle=10 };
                 var b=new Sample { Time=a.Time+10000000, Idle=10 };
                 Put(a,ownA.Id,0,ownA.Name,ownA.Born,0);
                 Put(a,ownB.Id,0,ownB.Name,ownB.Born,0);
-                Put(b,ownA.Id,0,ownA.Name,ownA.Born,7500000);
+                Put(b,ownA.Id,0,ownA.Name,ownA.Born,0);
                 Put(b,ownB.Id,0,ownB.Name,ownB.Born,2500000);
                 var r=new Report { Logical=1 };
                 var analyzer=new Analyzer(r,0);
@@ -445,13 +509,16 @@ namespace DialEX
                 var row=r.Processes.Single();
                 var target=row.Live.Single(x=>x.Id==first.Id);
                 var sibling=row.Live.Single(x=>x.Id==second.Id);
-                Check(Ours(first,target) && Ours(second,sibling) && target.Mean==75 && sibling.Mean==25,
-                    "Due istanze create apposta, quote separate per PID");
+                Check(Ours(first,target) && Ours(second,sibling) && target.Mean==0 && sibling.Mean==25,
+                    "Due istanze create apposta, una con CPU a zero");
                 bool asked=false;
                 Func<bool> never=delegate { asked=true; return false; };
                 var stale=new Instance(new Proc {Id=ownA.Id,Name=ownA.Name,Born=ownA.Born+1},App.Other,r.Id,false);
                 ProcessControl.Execute(j,stale,true,false,never);
                 Check(!asked && !first.HasExited && j.Recent(1).Single().Kind=="Bloccato","Un PID con orario diverso viene bloccato");
+                var changed=new Instance(ownA,App.Other,r.Id,false){Row=new Work {ImagePath=@"Q:\Other\demo.exe"}};
+                ProcessControl.Execute(j,changed,true,false,never);
+                Check(!asked && !first.HasExited && j.Recent(1).Single().Text.Contains("percorso"),"Percorso diverso bloccato prima della conferma");
                 var guarded=new Instance(ownA,App.Child,r.Id,false);
                 ProcessControl.Execute(j,guarded,true,false,never);
                 Check(!asked && !first.HasExited && j.Recent(1).Single().Text.Contains("Protezione attiva"),"Nessuna azione su un discendente protetto");
