@@ -4,10 +4,10 @@ using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Dial EX")]
-[assembly: AssemblyProduct("Dial EX")]
-[assembly: AssemblyVersion("2.4.2.0")]
-[assembly: AssemblyFileVersion("2.4.2.0")]
+[assembly: AssemblyTitle("Dial AI EX")]
+[assembly: AssemblyProduct("Dial AI EX")]
+[assembly: AssemblyVersion("2.5.0.0")]
+[assembly: AssemblyFileVersion("2.5.0.0")]
 
 namespace DialEX
 {

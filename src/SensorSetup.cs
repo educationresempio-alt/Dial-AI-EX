@@ -81,7 +81,7 @@ namespace DialEX
         internal static int WithVerifiedSetup(Func<string,int> run,bool service=false)
         {
             string folder=Path.Combine(Path.GetTempPath(),"DialEX-"+Guid.NewGuid().ToString("N"));
-            string path=Path.Combine(folder,service?"Dial-EX-Sensori.msi":"PawnIO_setup.exe");
+            string path=Path.Combine(folder,service?"Dial-AI-EX-Sensori.msi":"PawnIO_setup.exe");
             if(folder.Length<3 || folder[1]!=':' || new DriveInfo(folder.Substring(0,3)).DriveType!=DriveType.Fixed)
                 throw new IOException("Per l’installazione serve una cartella temporanea su disco locale.");
             Directory.CreateDirectory(folder);

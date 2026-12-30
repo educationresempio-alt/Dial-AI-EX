@@ -34,7 +34,7 @@ namespace DialEX
             Put(b,8,2,"blender",100000003,6000000);
             Put(b,4,0,"MsMpEng",100000004,4000000);
             Put(b,5,0,"blender",100000005,1000000);
-            Put(b,6,0,"Dial-EX",100000006,1000000);
+            Put(b,6,0,"Dial-AI-EX",100000006,1000000);
             Put(b,7,0,"Battle.net",100000007,2000000);
             a.Disks["0 C:"] = new DiskSample {Time=100000000, Idle=0, Ops=0, Latency=0, Freq=10000000};
             b.Disks["0 C:"] = new DiskSample {Time=110000000, Idle=9000000, Ops=100, Latency=1000000, Freq=10000000};
@@ -371,7 +371,7 @@ namespace DialEX
                 StartPosition=FormStartPosition.Manual;
                 Location=new Point(-30000,-30000);
                 Opacity=0;
-                Text="Dial EX · processo temporaneo del test";
+                Text="Dial AI EX · processo temporaneo del test";
                 expiry.Tick += delegate { Close(); };
                 expiry.Start();
             }
@@ -422,10 +422,10 @@ namespace DialEX
                 "La protezione degli agenti resta attiva anche se il genitore non è più visibile");
             var testA=new Sample {Time=100000000};
             var testB=new Sample {Time=110000000};
-            Put(testB,81,0,"Dial-EX",100000001,1000000);
-            Put(testB,82,0,"Dial-EX",100000002,2000000);
+            Put(testB,81,0,"Dial-AI-EX",100000001,1000000);
+            Put(testB,82,0,"Dial-AI-EX",100000002,2000000);
             var dual=new Report {Logical=1};
-            var testEngine=new Analyzer(dual,0,p=>p.Id==81?typeof(Analyzer).Assembly.Location:@"Q:\Other\Dial-EX.exe");
+            var testEngine=new Analyzer(dual,0,p=>p.Id==81?typeof(Analyzer).Assembly.Location:@"Q:\Other\Dial-AI-EX.exe");
             testEngine.Add(testA,testB);testEngine.Finish();
             Check(dual.Diagnostic==10 && dual.Other==20,"Seconda istanza della stessa app distinta dall’omonimo in altra cartella");
             var fake = new Proc { Id=60001, Born=12345678, Name="blender" };
@@ -651,7 +651,7 @@ namespace DialEX
             int extracted=SensorSetup.WithVerifiedSetup(p=>{
                 path=p;
                 using(var file=File.OpenRead(p))
-                    return Path.GetFileName(p)=="Dial-EX-Sensori.msi" && SensorSetup.Matches(file,SensorDigest.Value) ? 1 : 0;
+                    return Path.GetFileName(p)=="Dial-AI-EX-Sensori.msi" && SensorSetup.Matches(file,SensorDigest.Value) ? 1 : 0;
             },true);
             Check(extracted==1 && !File.Exists(path),"Pacchetto del servizio integrato e verificato senza installazione");
             Check(!AutomaticSensors.IsReader(new Proc { Id=2, Name="DialEXSensors" }),"Un nome identico non identifica il servizio");
@@ -665,7 +665,7 @@ namespace DialEX
                 {
                     var frame=AutomaticSensors.Read(name,pid);
                     Check(frame.Has(Thermal.Cpu) && frame.Has(Thermal.Board) && frame.Sensors.Count==2 &&
-                        frame.Sensors.All(s=>s.Source=="Dial EX · servizio"),"Riconnessione automatica al servizio di prova "+(i+1));
+                        frame.Sensors.All(s=>s.Source=="Dial AI EX · servizio"),"Riconnessione automatica al servizio di prova "+(i+1));
                 }
                 bool refused=false;
                 try { AutomaticSensors.Read(name,pid+1); } catch(InvalidDataException) { refused=true; }
@@ -752,8 +752,8 @@ namespace DialEX
                 Check(SensorSession.IsReader(id) && !SensorSession.IsReader(id+1),"Identità del lettore collegato indipendente dal nome");
                 var a=new Sample {Time=100000000};
                 var b=new Sample {Time=110000000};
-                Put(b,id,0,"Dial-EX",100000001,4000000);
-                Put(b,id+1,0,"Dial-EX",100000002,3000000);
+                Put(b,id,0,"Dial-AI-EX",100000001,4000000);
+                Put(b,id+1,0,"Dial-AI-EX",100000002,3000000);
                 var report=new Report {Logical=1};
                 var engine=new Analyzer(report,0);
                 engine.Add(a,b); engine.Finish();
@@ -884,11 +884,28 @@ namespace DialEX
             {
                 var j = new Journal(Path.GetFullPath(Path.Combine("build","test-" + Guid.NewGuid().ToString("N"))));
                 VerifyRedraw(j);
-                Check(App.Name=="Dial EX" && Journal.DataPath(j.Root)==Path.Combine(j.Root,"Dial EX"),"Nuova cartella per la prima installazione");
+                Check(App.Name=="Dial AI EX" && Journal.DataPath(j.Root)==Path.Combine(j.Root,"Dial AI EX"),"Nuova cartella per la prima installazione");
                 string legacy=Path.Combine(j.Root,"Scopri Rallentamento EX");
                 Directory.CreateDirectory(legacy);
                 File.WriteAllText(Path.Combine(legacy,"registro.jsonl"),"{}");
                 Check(Journal.DataPath(j.Root)==legacy,"Riutilizzo dell'archivio della versione precedente");
+                string former=Path.Combine(j.Root,"Dial EX");
+                Directory.CreateDirectory(Path.Combine(former,"Rapporti"));
+                File.WriteAllText(Path.Combine(former,"Rapporti","demo.json"),"{}");
+                Check(Journal.DataPath(j.Root)==former && File.Exists(Path.Combine(legacy,"registro.jsonl")),
+                    "Riutilizzo dell’archivio di Dial EX senza alterare la cronologia precedente");
+                string current=Path.Combine(j.Root,App.Name);
+                Directory.CreateDirectory(current);
+                Check(Journal.DataPath(j.Root)==former,"Una cartella nuova vuota non nasconde i vecchi rapporti");
+                File.WriteAllText(Path.Combine(current,"registro.jsonl"),"{}");
+                Check(Journal.DataPath(j.Root)==current,"Precedenza all’archivio di Dial AI EX già utilizzato");
+                var previousApp=new Work {Group="Dial EX",Category="Dial EX"};
+                ProcessCategory.NormalizeHistory(previousApp);
+                Check(previousApp.Category==App.Self && previousApp.Group==App.Self,
+                    "I rapporti di Dial EX mantengono la categoria della diagnostica");
+                foreach(string product in new[]{"Dial-EX","Dial-AI-EX"})
+                    Check(ProcessControl.Block(new Instance(new Proc{Id=50000,Name=product,Born=1},App.Other,"",false))!=null,
+                        "Processo della diagnostica protetto anche nello storico · "+product);
                 Snapshot(j,"inizio");
                 var r=Fixture();
                 Timing();
@@ -897,7 +914,7 @@ namespace DialEX
                 r.Info.Add("<script>alert('test')</script>");
                 j.Save(r,null);
                 string html=File.ReadAllText(j.HtmlPath(r));
-                Check(html.Contains("<em>Dial</em> <b>EX</b>") && !html.Contains("Scopri Rallentamento"),"Nuovo marchio nel rapporto HTML");
+                Check(html.Contains("<em>Dial AI</em> <b>EX</b>") && !html.Contains("Scopri Rallentamento"),"Nuovo marchio nel rapporto HTML");
                 Check(html.Contains("&lt;script&gt;") && !html.Contains("<script>"),"Escape dei dati nel rapporto offline");
                 var previous=j.History(1).Single();
                 Check(previous.Id==r.Id && previous.Processes.Count==r.Processes.Count,"Salvataggio e rilettura JSON");

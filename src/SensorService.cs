@@ -25,7 +25,7 @@ namespace DialEX
         {
             channel=name;
             using(var owner=WindowsIdentity.GetCurrent()) permissions=Access(owner.User);
-            worker=new Thread(Run) { Name="Dial EX · sensori",IsBackground=true };
+            worker=new Thread(Run) { Name="Dial AI EX · sensori",IsBackground=true };
         }
         internal static PipeSecurity Access(SecurityIdentifier owner)
         {

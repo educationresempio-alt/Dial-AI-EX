@@ -111,7 +111,7 @@ namespace DialEX
                 listeners.Add(lease);
                 if(worker==null)
                 {
-                    worker=new Thread(Poll){ IsBackground=true,Name="Temperature Dial EX" };
+                    worker=new Thread(Poll){ IsBackground=true,Name="Temperature Dial AI EX" };
                     worker.Start();
                 }
                 else changed.Set();
@@ -188,7 +188,7 @@ namespace DialEX
                     worker=null;
                     if(listeners.Count>0)
                     {
-                        worker=new Thread(Poll){ IsBackground=true,Name="Temperature Dial EX" };
+                        worker=new Thread(Poll){ IsBackground=true,Name="Temperature Dial AI EX" };
                         worker.Start();
                     }
                 }

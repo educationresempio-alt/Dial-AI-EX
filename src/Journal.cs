@@ -18,9 +18,13 @@ namespace DialEX
         internal static string DataPath(string home)
         {
             string current = Path.Combine(home, App.Name);
-            string previous = Path.Combine(home, "Scopri Rallentamento EX");
             // Reuse an existing archive in place. Never overwrite, copy or move user data.
-            if (!HasData(current) && HasData(previous)) return previous;
+            if (HasData(current)) return current;
+            foreach (var name in new[] { "Dial EX", "Scopri Rallentamento EX" })
+            {
+                string previous = Path.Combine(home, name);
+                if (HasData(previous)) return previous;
+            }
             return current;
         }
         static bool HasData(string root)

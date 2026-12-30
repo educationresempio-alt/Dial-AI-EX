@@ -7,8 +7,8 @@ namespace DialEX
 {
     internal static class App
     {
-        public const string Name = "Dial EX";
-        public const string Version = "2.4.2";
+        public const string Name = "Dial AI EX";
+        public const string Version = "2.5.0";
         public const string Other = "Fuori dagli agenti";
         public const string Agents = "ChatGPT / Codex";
         public const string Child = "Avviati dagli agenti";

@@ -18,7 +18,8 @@ namespace DialEX
             "System","Idle","Registry","Memory Compression","smss","csrss","wininit","services","lsass","winlogon",
             "svchost","dwm","sihost","explorer","conhost","fontdrvhost","taskhostw","WmiPrvSE","RuntimeBroker",
             "ShellExperienceHost","StartMenuExperienceHost","SearchHost","SecurityHealthSystray","MsMpEng",
-            "NisSrv","MsSense","MpDefenderCoreService","rustdesk","RemoteDesktopCompanion","Scopri-Rallentamento-EX","Dial-EX","Dial EX","DialEXSensors"
+            "NisSrv","MsSense","MpDefenderCoreService","rustdesk","RemoteDesktopCompanion","Scopri-Rallentamento-EX",
+            "Dial-EX","Dial EX","Dial-AI-EX","Dial AI EX","DialEXSensors"
         };
 
         internal static bool ExtraProtection(Instance item)
@@ -31,12 +32,12 @@ namespace DialEX
         {
             if (item == null || item.Born <= 0 || item.Id <= 4) return "Processo di sistema o identità incompleta.";
             if (item.Ended) return "Processo già terminato.";
-            if (item.Group == App.Self || item.Name.Equals("Dial-EX",StringComparison.OrdinalIgnoreCase))
-                return "Dial EX protegge la diagnostica. Per chiudere l’app usa la X della finestra.";
+            if (item.Group == App.Self || item.Name.Equals("Dial-AI-EX",StringComparison.OrdinalIgnoreCase))
+                return "Dial AI EX protegge la diagnostica. Per chiudere l’app usa la X della finestra.";
             if (Excluded.Contains(item.Name))
                 return "Processo protetto. Chiusura non disponibile.";
             using (var me = Process.GetCurrentProcess())
-                if (item.Id == me.Id) return "Dial EX è protetto.";
+                if (item.Id == me.Id) return "Dial AI EX è protetto.";
             return null;
         }
 

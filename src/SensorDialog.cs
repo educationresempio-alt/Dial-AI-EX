@@ -57,7 +57,7 @@ namespace DialEX
             var configure=ButtonOn(serviceBox,"",ActionStyle.Normal,null,delegate {});
             Place(serviceTitle,16,6,386,28); Place(serviceInfo,16,32,396,59);
             Place(configure,418,29,204,42);
-            Place(LabelOn(help,"«n.d.» indica una lettura assente. Dial EX controlla anche le zone ACPI identificate, le fonti WMI disponibili e i sensori condivisi con HWiNFO Gadget.",9.5f,Muted),24,372,634,50);
+            Place(LabelOn(help,"«n.d.» indica una lettura assente. Dial AI EX controlla anche le zone ACPI identificate, le fonti WMI disponibili e i sensori condivisi con HWiNFO Gadget.",9.5f,Muted),24,372,634,50);
 
             var notices=ButtonOn(help,"Licenze e sorgenti",ActionStyle.Normal,null,delegate
             {
@@ -87,13 +87,13 @@ namespace DialEX
                 action.Kind=configure.Kind==ActionStyle.Primary ? ActionStyle.Normal : ActionStyle.Primary;
                 configure.Enabled=automatic || state==DriverState.Running;
                 serviceTitle.Text=automatic?"Servizio attivo":"Lettura automatica";
-                serviceInfo.Text=automatic ? "Il servizio resta in attesa quando chiudi Dial EX. Per rimuoverlo cerca «Dial EX - Sensori» tra le app." :
+                serviceInfo.Text=automatic ? "Per rimuovere il servizio cerca «Dial AI EX - Sensori» o «Dial EX - Sensori» tra le app." :
                     state==DriverState.Running ? "Installa il servizio una volta per leggere le temperature a ogni apertura senza altre conferme." :
                     "Per attivare il servizio verifica prima che PawnIO sia installato e attivo.";
                 if(connected)
                 {
                     heading.Text="Lettore collegato";
-                    body.Text="Le scansioni e i grafici usano il lettore autorizzato. Puoi scollegarlo in qualsiasi momento. Quando chiudi Dial EX il lettore si arresta e PawnIO rimane installato.";
+                    body.Text="Le scansioni e i grafici usano il lettore autorizzato. Puoi scollegarlo in qualsiasi momento. Quando chiudi Dial AI EX il lettore si arresta e PawnIO rimane installato.";
                     action.Text="Scollega lettore";
                 }
                 else if(state==DriverState.Missing)
@@ -105,14 +105,14 @@ namespace DialEX
                 else if(ready)
                 {
                     heading.Text="Temperature automatiche a ogni apertura";
-                    body.Text="Dial EX legge CPU e scheda madre dal servizio locale. La GPU viene letta direttamente dall’app. Il pulsante Pausa sospende il grafico e le scansioni raccolgono le proprie misure.";
+                    body.Text="Dial AI EX legge CPU e scheda madre dal servizio locale. La GPU viene letta direttamente dall’app. Il pulsante Pausa sospende il grafico e le scansioni raccolgono le proprie misure.";
                     action.Text="Rileva di nuovo";
                 }
                 else if(admin)
                 {
                     heading.Text="Accesso amministratore già disponibile";
                     body.Text=state==DriverState.Stopped ? "Il driver risulta inattivo. Se lo hai appena installato, ricontrollalo dopo il riavvio di Windows." :
-                        "Dial EX sta già usando i privilegi della sessione. Le letture disponibili dipendono dal modello e dal firmware. Controlla la tabella delle singole sonde.";
+                        "Dial AI EX sta già usando i privilegi della sessione. Le letture disponibili dipendono dal modello e dal firmware. Controlla la tabella delle singole sonde.";
                     action.Text="Controlla stato driver";
                 }
                 else
@@ -150,12 +150,12 @@ namespace DialEX
                 bool setup=state==DriverState.Missing;
                 if(!service && !setup && admin) { state=SensorSetup.State(); update(); return; }
                 if(service && MessageBox.Show(help,
-                    "Installare «Dial EX - Sensori» per tutti gli utenti del PC?\r\n\r\n"+
-                    "Windows richiederà una conferma. Il servizio si avvia con Windows e legge CPU e scheda madre solo su richiesta locale. Rimane installato anche se rimuovi Dial EX. Puoi disinstallarlo separatamente da Impostazioni → App.",
+                    "Installare «Dial AI EX - Sensori» per tutti gli utenti del PC?\r\n\r\n"+
+                    "Windows richiederà una conferma. Il servizio si avvia con Windows e legge CPU e scheda madre solo su richiesta locale. Rimane installato anche se rimuovi Dial AI EX. Puoi disinstallarlo separatamente da Impostazioni → App.",
                     "Lettura automatica",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
                 if(setup && MessageBox.Show(help,
                     "Installare il driver firmato PawnIO "+SensorSetup.Version+" per tutto il PC?\r\n\r\n"+
-                    "Verifica l’editore namazso.eu nella finestra di Windows. Usa l’edizione standard firmata. Il driver può essere usato anche da altri programmi e rimane dopo la rimozione di Dial EX. Si disinstalla da Impostazioni → App.",
+                    "Verifica l’editore namazso.eu nella finestra di Windows. Usa l’edizione standard firmata. Il driver può essere usato anche da altri programmi e rimane dopo la rimozione di Dial AI EX. Si disinstalla da Impostazioni → App.",
                     "Installazione facoltativa",MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes) return;
                 busy=true;
                 configure.Enabled=action.Enabled=retry.Enabled=done.Enabled=site.Enabled=notices.Enabled=false;

@@ -91,7 +91,7 @@ namespace DialEX
         {
             string prompt="Controllare il contenuto del file selezionato con il provider antimalware di Windows (AMSI)?"+
                 "\r\n\r\n"+work.VerifiedPath+"\r\n\r\nIl provider può usare servizi cloud secondo le impostazioni del PC. "+
-                "Dial EX registra localmente nome ed esito. Non esegue né rimuove il file.";
+                "Dial AI EX registra localmente nome ed esito. Non esegue né rimuove il file.";
             if(MessageBox.Show(form,prompt,"Controllo antivirus",MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question,MessageBoxDefaultButton.Button2)!=DialogResult.Yes)return;
             action.Enabled=false;
@@ -156,7 +156,7 @@ namespace DialEX
             Place(address,24,346,634,47);
             string note="La firma da sola non esclude un malware. "+
                 (available?"«Controlla con antivirus» invia il contenuto di questo file al provider AMSI del PC, previa conferma. Puoi anche usare «Mostra file» e avviare l’analisi dal menu del tasto destro.":
-                "Se hai dubbi, avvia una scansione con l’antivirus del PC. Dial EX non rimuove file e non chiude processi in automatico.");
+                "Se hai dubbi, avvia una scansione con l’antivirus del PC. Dial AI EX non rimuove file e non chiude processi in automatico.");
             var response=LabelOn(form,note,10,Muted);
             Place(response,20,396,641,77);
             string scan=current==null?"":current.Id;

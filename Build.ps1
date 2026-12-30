@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 Push-Location -LiteralPath $PSScriptRoot
 try {
-    $product = 'Dial-EX'
+    $product = 'Dial-AI-EX'
     $cc = Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
     if (!(Test-Path -LiteralPath $cc)) { throw 'Compilatore .NET Framework a 64 bit assente.' }
     $build = New-Item -Path 'build' -ItemType Directory -Force
@@ -37,7 +37,7 @@ try {
             if ($LASTEXITCODE) { throw 'Creazione MSI non riuscita.' }
         }
         $serviceExe=Join-Path $build.FullName 'DialEXSensors.exe'
-        $serviceMsi=Join-Path $build.FullName 'Dial-EX-Sensori.msi'
+        $serviceMsi=Join-Path $build.FullName 'Dial-AI-EX-Sensori.msi'
         $serviceFlags=$flags | Where-Object {$_ -notlike '*,EX.PawnIO_setup.exe' -and $_ -notmatch 'Windows.Forms|System.Drawing|Web.Extensions|win32manifest'}
         $shared=@('src\HardwareReader.cs','src\SensorResources.cs','src\ThermalData.cs','src\SensorPacket.cs','src\SensorService.cs')
         & $cc @serviceFlags /define:EX_SERVICE /target:winexe "/out:$serviceExe" @shared

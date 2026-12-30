@@ -24,7 +24,7 @@ namespace DialEX
             var s = new StringBuilder(@"<!doctype html><html lang='it'><meta charset='utf-8'>
 <meta name='viewport' content='width=device-width,initial-scale=1'>
 <meta http-equiv='Content-Security-Policy' content=""default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"">
-<title>Dial EX · Rapporto locale</title><style>
+<title>Dial AI EX · Rapporto locale</title><style>
 :root{color-scheme:dark;--base:#101215;--panel:#1b1f24;--line:#343b42;--raised:#252a31;--ink:#f5f6f7;--muted:#aab3c0;--accent:#bef568;--blue:#70d6eb;--purple:#baa4ff;--amber:#ffbc72}
 *{box-sizing:border-box}body{margin:0 auto;max-width:1120px;padding:35px 28px;background:var(--base);color:var(--ink);font:15px/1.5 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums}
 header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -66,13 +66,13 @@ li{margin:7px 0}ul{padding-left:20px;margin-bottom:0}.warn{border-left:4px solid
 @media(max-width:720px){body{padding:14px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{display:none}strong{font-size:22px}h1{font-size:24px}section,article,.cards section{padding:14px}}
 @media print{:root{color-scheme:light;--base:#fff;--panel:#fff;--line:#ccd2d8;--raised:#f0f3f5;--ink:#101215;--muted:#435064;--accent:#306522;--blue:#086184;--purple:#653690;--amber:#974907}
 body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-template-columns:repeat(4,1fr)}td,th{font-size:11px;padding:6px}.bar{width:40px}}
-</style><body><header><span><em>Dial</em> <b>EX</b></span><span class='sub'>");
+</style><body><header><span><em>Dial AI</em> <b>EX</b></span><span class='sub'>");
             s.Append(E(App.Local(r.Started)) + " · " + r.Seconds.ToString("0.#") + " s di misura</span></header>");
             s.Append("<section class='hero'><small>Diagnosi locale</small><h1>" + E(r.Finding) + "</h1>");
             foreach (var a in r.Actions) s.Append("<p>" + E(a) + "</p>");
             s.Append("</section><div class='cards'>");
             s.Append(Card("CPU media", App.Pc(r.Cpu), "Picco " + App.Pc(r.Peak)));
-            s.Append(Card("CPU senza agenti", App.Pc(r.Other), "Esclusi ChatGPT, Codex, i loro discendenti e Dial EX"));
+            s.Append(Card("CPU senza agenti", App.Pc(r.Other), "Esclusi ChatGPT, Codex, i loro discendenti e Dial AI EX"));
             s.Append(Card("RAM disponibile", App.Gb(r.Free), "Minimo su " + App.Gb(r.Memory)));
             s.Append(Card("Disco più attivo", App.Pc(r.Disk), r.Drives.Count == 0 ? "Nessun dato" : "Media · disco " + r.Drives.First().Name));
             s.Append("</div>");
@@ -87,7 +87,7 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
             }
             s.Append("</div><div class='row'><span>0 s</span><span>" + r.Seconds.ToString("0.#") + " s</span></div>");
             s.Append("<p>App ChatGPT e Codex <b>" + App.Pc(r.Direct) + "</b> · Processi discendenti <b>" + App.Pc(r.Child) +
-                "</b> · CPU senza agenti <b>" + App.Pc(r.Other) + "</b> · Dial EX <b>" + App.Pc(r.Diagnostic) + "</b> · Non attribuita <b>" + App.Pc(r.Unknown) + "</b></p>");
+                "</b> · CPU senza agenti <b>" + App.Pc(r.Other) + "</b> · Dial AI EX <b>" + App.Pc(r.Diagnostic) + "</b> · Non attribuita <b>" + App.Pc(r.Unknown) + "</b></p>");
             s.Append("<p class='sub'>Il gruppo dipende dai processi ancora visibili. Le percentuali sono riferite alla capacità totale. Arrotondamenti e letture non simultanee possono produrre piccoli scarti.</p></section>");
             if (r.Temperatures!=null) TemperatureTable(s,r.Temperatures);
             if (previous != null)
@@ -117,7 +117,7 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
                 foreach (var msg in r.Warnings) s.Append("<p>" + E(msg) + "</p>");
                 s.Append("</section>");
             }
-            s.Append("<footer><span>Dial EX " + E(r.Version) + " · " + E(r.Id.Substring(0,8)) +
+            s.Append("<footer><span>Dial AI EX " + E(r.Version) + " · " + E(r.Id.Substring(0,8)) +
                 "</span><span>Rapporto locale · Nessuna impostazione modificata</span></footer></body></html>");
             return s.ToString();
         }
@@ -155,7 +155,7 @@ body{padding:0;print-color-adjust:exact}article{overflow:visible}.cards{grid-tem
             s.Append("<section><h2>Processi con il consumo maggiore</h2><div class='leaders'>");
             Leaders(s,"Tutti i gruppi",rows);
             Leaders(s,"Senza agenti",rows.Where(p => Group(p) == App.Other).ToArray());
-            s.Append("</div><p class='sub'>Entrambe le viste escludono Dial EX. La seconda esclude anche ChatGPT, Codex e i loro discendenti. Il confronto usa solo le misure disponibili.</p>");
+            s.Append("</div><p class='sub'>Entrambe le viste escludono Dial AI EX. La seconda esclude anche ChatGPT, Codex e i loro discendenti. Il confronto usa solo le misure disponibili.</p>");
             s.Append("<p class='sub'>L’I/O medio somma letture e scritture su file, rete e dispositivi. La quota relativa ai singoli dischi non è ricavabile da questo valore.</p></section>");
         }
         static string Category(Work p)

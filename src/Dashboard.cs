@@ -18,11 +18,15 @@ namespace DialEX
                 g.DrawLine(p,w-1,0,w-1,h);
                 g.DrawLine(p,S(16),h-S(70),w-S(16),h-S(70));
             }
-            UI.Glyph(g,"dial",S(narrow?17:22),S(29),S(35),UI.Accent);
+            UI.Glyph(g,"dial",S(17),S(29),S(35),UI.Accent);
             if(narrow) {UI.Glyph(g,"lock",S(24),h-S(46),S(20),Muted);return;}
-            UI.Text(g,"Dial",Face(23,true,true),Ink,new Rectangle(S(63),S(19),S(69),S(50)));
-            UI.Box(g,new RectangleF(S(127),S(28),S(33),S(22)),S(6),UI.Accent);
-            UI.Text(g,"EX",Face(10,true),UI.Canvas,new Rectangle(S(127),S(27),S(33),S(23)),ContentAlignment.MiddleCenter);
+            var brand=new Rectangle(S(55),S(19),S(88),S(50));
+            const TextFormatFlags flags=TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine;
+            float size=19;
+            while(size>14 && TextRenderer.MeasureText(g,"Dial AI",Face(size,true,true),Size.Empty,flags).Width>brand.Width-S(2))size-=.5f;
+            UI.Text(g,"Dial AI",Face(size,true,true),Ink,brand);
+            UI.Box(g,new RectangleF(S(145),S(30),S(31),S(21)),S(6),UI.Accent);
+            UI.Text(g,"EX",Face(10,true),UI.Canvas,new Rectangle(S(145),S(29),S(31),S(22)),ContentAlignment.MiddleCenter);
             UI.Text(g,"MONITORAGGIO",Face(8.5f,true),UI.Dim,new Rectangle(S(24),S(87),w-S(32),S(30)));
             UI.Glyph(g,"lock",S(23),h-S(49),S(19),Muted);
             UI.Text(g,"Dati locali",Face(10,true),Ink,new Rectangle(S(54),h-S(58),S(121),S(24)));
@@ -99,7 +103,7 @@ namespace DialEX
                 g.FillEllipse(needle,x-r*.091f,y-r*.091f,r*.182f,r*.182f);
                 needle.Color=UI.Canvas;g.FillEllipse(needle,x-r*.045f,y-r*.045f,r*.09f,r*.09f);
             }
-            UI.Text(g,stop==null?"Dial EX":percent+"%",Face(16,true,stop==null),Ink,
+            UI.Text(g,stop==null?App.Name:percent+"%",Face(16,true,stop==null),Ink,
                 new Rectangle((int)(x-r),(int)(y+r*.34f),(int)(r*2),S(35)),ContentAlignment.MiddleCenter);
         }
         void PaintMetric(Graphics g,PanelEx card,int i)
@@ -107,7 +111,7 @@ namespace DialEX
             if(current==null)return;
             var m=current;
             string[] names={"CPU media","CPU senza agenti","RAM disponibile","Attività disco"};
-            string[] hints={"Picco  "+App.Pc(m.Peak),"Senza agenti e Dial EX","Minimo su "+App.Gb(m.Memory),"Disco più occupato"};
+            string[] hints={"Picco  "+App.Pc(m.Peak),"Senza agenti e Dial AI EX","Minimo su "+App.Gb(m.Memory),"Disco più occupato"};
             string[] icons={"cpu","apps","ram","disk"};
             Color color=MetricColors[i];
             double v=new[]{m.Cpu,m.Other,m.Memory>0 && m.Free>=0?100*m.Free/m.Memory:-1,m.Disk}[i];

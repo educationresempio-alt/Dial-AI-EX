@@ -30,7 +30,7 @@ $specs=@(
     'System.Runtime.CompilerServices.Unsafe 6.1.2 lib/net462 5F6A7F53AF3465F92BEB6DA873EBE0E496206C313313B98BADEE4355A6B25937'
 )
 $notices = [Text.StringBuilder]::new()
-$null = $notices.AppendLine('Dial EX - Componenti di terze parti e sorgenti originali')
+$null = $notices.AppendLine('Dial AI EX - Componenti di terze parti e sorgenti originali')
 $setupUrl='https://github.com/namazso/PawnIO.Setup/releases/download/2.2.0/PawnIO_setup.exe'
 $setup=Get-PinnedSensorFile $setupUrl 'PawnIO_setup-2.2.0.exe' '1F519A22E47187F70A1379A48CA604981C4FCF694F4E65B734AAA74A9FBA3032'
 $signature=Get-AuthenticodeSignature -LiteralPath $setup

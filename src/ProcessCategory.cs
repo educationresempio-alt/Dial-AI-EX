@@ -31,6 +31,8 @@ namespace DialEX
         };
         internal static void NormalizeHistory(Work work)
         {
+            if(work.Group=="Dial EX" || work.Group=="Scopri Rallentamento EX")work.Group=App.Self;
+            if(work.Category=="Dial EX" || work.Category=="Scopri Rallentamento EX")work.Category=App.Self;
             if(work.Group=="Altri processi") work.Group=App.Other;
             if(Choices.Contains(work.Category))return;
             work.Category=Legacy;
@@ -94,7 +96,7 @@ namespace DialEX
             if(work.IsSelf)
             {
                 work.Category=App.Self;
-                work.Reason="Processo di Dial EX coinvolto nella diagnosi o nella lettura delle temperature.";
+                work.Reason="Processo di Dial AI EX coinvolto nella diagnosi o nella lettura delle temperature.";
             }
             else if(string.IsNullOrEmpty(path) && work.IsService)
             {

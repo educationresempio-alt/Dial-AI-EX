@@ -1,25 +1,25 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-  <Package Name="Dial EX" Manufacturer="Dial EX"
-           Version="2.4.2" Language="1040" Codepage="1252" Scope="perUser"
+  <Package Name="Dial AI EX" Manufacturer="Dial AI EX"
+           Version="2.5.0" Language="1040" Codepage="1252" Scope="perUser"
            InstallerVersion="500" UpgradeCode="8FA19A14-3FE8-4BB9-B500-87F7D18568C7">
-    <SummaryInformation Description="Dial EX" />
-    <MajorUpgrade DowngradeErrorMessage="È già installata una versione più recente di Dial EX." />
+    <SummaryInformation Description="Dial AI EX" />
+    <MajorUpgrade DowngradeErrorMessage="È già installata una versione più recente di Dial AI EX." />
     <MediaTemplate EmbedCab="yes"/>
     <Icon Id="DialIcon.ico" SourceFile="$(var.ProductIcon)" />
     <Property Id="ARPPRODUCTICON" Value="DialIcon.ico" />
-    <Property Id="ARPURLINFOABOUT" Value="https://github.com/educationresempio-alt/Scopri-Rallentamento-EX" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/educationresempio-alt/Dial-AI-EX" />
     <Property Id="EX_MAJOR">
       <RegistrySearch Id="OsMajor" Root="HKLM" Key="SOFTWARE\Microsoft\Windows NT\CurrentVersion"
                       Name="CurrentMajorVersionNumber" Type="raw" Bitness="always64"/>
     </Property>
     <Launch Condition="Installed OR (VersionNT64 AND EX_MAJOR)"
-            Message="Per installare Dial EX occorre Windows 10 o 11 a 64 bit." />
+            Message="Per installare Dial AI EX occorre Windows 10 o 11 a 64 bit." />
     <StandardDirectory Id="LocalAppDataFolder">
       <Directory Id="LocalProgramsEX" Name="Programs">
-        <Directory Id="INSTALLFOLDER" Name="Dial EX">
-          <Component Id="MainApp" Guid="7F38DE48-FF59-4BCD-9330-DA4B9D2D1A12">
+        <Directory Id="INSTALLFOLDER" Name="Dial AI EX">
+          <Component Id="MainApp" Guid="58249C5B-AD98-41E0-9FCB-1A53F3F2D1AD">
             <File Id="ExeFile" Source="$(var.ProductExe)" />
-            <RegistryValue Root="HKCU" Key="Software\Dial EX" Name="InstallPath"
+            <RegistryValue Root="HKCU" Key="Software\Dial AI EX" Name="InstallPath"
                            Value="[INSTALLFOLDER]" Type="string" KeyPath="yes"/>
             <RemoveFolder Id="RemoveInstalledFiles" On="uninstall"/>
           </Component>
@@ -27,13 +27,13 @@
       </Directory>
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
-      <Component Id="MainShortcut" Guid="ECA94D95-DF0B-440E-997E-4AB7E31248BA">
-        <Shortcut Id="DialEXShortcut" Name="Dial EX" Description="Diagnosi delle prestazioni e registro locale"
+      <Component Id="MainShortcut" Guid="EFEA704C-F72E-419D-B8CA-509683C3CBCA">
+        <Shortcut Id="DialEXShortcut" Name="Dial AI EX" Description="Diagnosi delle prestazioni e registro locale"
                   Target="[#ExeFile]" WorkingDirectory="INSTALLFOLDER" Icon="DialIcon.ico" />
-        <RegistryValue Root="HKCU" Key="Software\Dial EX" Name="StartMenu" Type="integer" Value="1" KeyPath="yes"/>
+        <RegistryValue Root="HKCU" Key="Software\Dial AI EX" Name="StartMenu" Type="integer" Value="1" KeyPath="yes"/>
       </Component>
     </StandardDirectory>
-    <Feature Id="Performance" Title="Dial EX" Level="1">
+    <Feature Id="Performance" Title="Dial AI EX" Level="1">
       <ComponentRef Id="MainApp"/>
       <ComponentRef Id="MainShortcut"/>
     </Feature>

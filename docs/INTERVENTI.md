@@ -1,4 +1,4 @@
-# Registro tecnico di Dial EX
+# Registro tecnico di Dial AI EX
 
 La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'app conserva misure e note di ciascun PC. Qui sono descritte le operazioni ripetibili senza dati personali.
 
@@ -141,3 +141,25 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Classificazione | Le nuove scansioni riconoscono le altre istanze dello stesso eseguibile di Dial EX dal percorso. Verificato con dati sintetici che un omonimo in una cartella diversa resti separato. |
 | Collaudo | Superate 153 verifiche nella prima compilazione e 154 nella versione finale. Provati l’apertura dal rapporto salvato, l’annullamento, l’assenza di risultati e il blocco con percorso o ora di avvio diversi. Terminata una copia temporanea di prova con CPU simulata allo 0%. Chiusa normalmente la seconda copia. |
 | Installazione e ripristino | Conservati i pacchetti precedenti e verificato l’aggiornamento MSI dalla 2.4.1. Controllati collegamento Start, integrità dei rapporti e lettura dei tre gruppi di sensori. Verificati sulla versione installata il blocco della diagnostica e l’abilitazione del comando dopo la selezione di un PID, senza inviare richieste di chiusura. Ripristinati filtro e scheda iniziali. Nessun intervento su servizio o driver. |
+
+## 30 dicembre 2026 · Sospensione durante l’inattività e accesso remoto
+
+| Fase | Intervento e verifica |
+|---|---|
+| Obiettivo | Consentire la sospensione automatica tra gli incarichi di Codex e preservare la raggiungibilità del PC fino alla verifica del risveglio via Internet. |
+| Diagnosi | Verificati gli stati di sospensione, il piano attivo e l’abilitazione della scheda cablata al risveglio con pacchetto magico. Controllati il servizio e il rilevamento locale di [RustDesk](https://rustdesk.com/docs/en/self-host/client-configuration/advanced-settings/#enable-lan-discovery). Per il risveglio via Internet occorre un mittente nella rete locale, ad esempio un [gateway compatibile](https://community.ui.com/releases/UniFi-Network-Application-11-1-61/d5c47b21-996c-4386-bee9-18643d92b2e7). |
+| Modifica locale | Preparato un [piano separato](https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/powercfg-command-line-options) con 30 minuti di inattività a rete. Lasciato attivo il piano originale senza sospensione automatica. Avviato un controllo per utente che considera il blocco di scrittura della sessione e lo stato dell’ultimo incarico, senza leggere i messaggi. Aggiunti avvio all’accesso e pannello locale. Nessuna modifica ai pacchetti di Dial EX. |
+| Verifica | Con dati sintetici verificati turni conclusi, interrotti o simultanei, file residui e stati superati. Controllati l’avvio di una sola istanza, la richiesta di [mantenere attivo il sistema](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate) senza vincolare il display e il rilascio dopo l’ultimo incarico. Confrontati i valori dei piani e verificato il vincolo di conferma nel pannello. |
+| Prova da eseguire in presenza | Verificare il risveglio da rete mobile e la successiva connessione RustDesk prima di scegliere il piano con timer. Nessuna sospensione di prova, apertura di porte o modifica del router. |
+| Ripristino | Dal pannello locale, Torna a Mai seleziona il piano originale. Per rimuovere il controllo si possono disattivare l’avvio all’accesso ed eliminare il piano aggiunto una volta inattivo. Procedura completa conservata sul PC. |
+
+## 30 dicembre 2026 · Dial AI EX 2.5.0
+
+| Fase | Intervento e verifica |
+|---|---|
+| Obiettivo | Adottare il nome Dial AI EX per il prodotto e il progetto GitHub, conservando cronologia, rapporti e lettura automatica dei sensori. |
+| Repository | Verificati il ramo principale e i tre file della release precedente. Rinominato il repository esistente prima in Dial-EX e poi in Dial-AI-EX. Aggiornati descrizione, origine Git e collegamenti. Identità e visibilità privata confermate. |
+| Modifica | Aggiornati interfaccia, marchio, rapporti HTML, pacchetti MSI, versione portatile e collegamento Start. Conservati gli identificativi di aggiornamento e il protocollo del lettore automatico. Il cambio di nome mantiene l’analisi locale. |
+| Dati | L’app cerca prima l’archivio del nuovo nome e poi quelli delle due versioni precedenti. Riconosce la categoria della diagnostica nei vecchi rapporti senza riscriverli. Restano protetti entrambi i nomi degli eseguibili. |
+| Verifica | Superate 160 verifiche automatiche in entrambi i cicli. La prima anteprima mostrava il nuovo marchio tagliato nel menu. Adattato il carattere allo spazio disponibile e controllate le schermate con dati simulati. Verificati nome, versione e identificativi dei due installer. |
+| Installazione e ripristino | Conservati i pacchetti 2.4.2 per il ripristino. Provato l’aggiornamento alla 2.5.0, l’avvio dal nuovo collegamento e il titolo della finestra. Verificata l’integrità di registro e rapporti. Il servizio preesistente è rimasto attivo, senza reinstallare servizio o driver. |

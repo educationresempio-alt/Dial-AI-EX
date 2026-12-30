@@ -507,10 +507,10 @@ namespace DialEX
             if(r==null)
             {
                 emptyTitle.Text="Individua cosa\nrallenta il PC.";
-                emptyText.Text="Avvia una scansione mentre lavori. Dial EX mostra i processi più attivi e le risorse che utilizzano.";
+                emptyText.Text="Avvia una scansione mentre lavori. Dial AI EX mostra i processi più attivi e le risorse che utilizzano.";
                 return;
             }
-            string[] hints={"CPU media di tutti i processi","CPU esclusi ChatGPT, Codex, i loro discendenti e Dial EX",
+            string[] hints={"CPU media di tutti i processi","CPU esclusi ChatGPT, Codex, i loro discendenti e Dial AI EX",
                 "Minimo di memoria fisica disponibile","Attività media del disco più occupato"};
             string[] values={App.Pc(r.Cpu),App.Pc(r.Other),App.Gb(r.Free),App.Pc(r.Disk)};
             for(int i=0;i<4;i++)

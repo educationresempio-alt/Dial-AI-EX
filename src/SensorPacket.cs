@@ -42,7 +42,7 @@ namespace DialEX
                 if(count<0 || count>256) throw new InvalidDataException();
                 for(int i=0;i<count;i++)
                     frame.Add(reader.ReadBoolean()?Thermal.Cpu:Thermal.Board,Limit(reader.ReadString()),
-                        Limit(reader.ReadString()),reader.ReadBoolean()?"Windows ACPI":automatic?"Dial EX · servizio":"LibreHardwareMonitor · admin",reader.ReadDouble());
+                        Limit(reader.ReadString()),reader.ReadBoolean()?"Windows ACPI":automatic?"Dial AI EX · servizio":"LibreHardwareMonitor · admin",reader.ReadDouble());
                 if(reader.BaseStream.Position!=packet.Length) throw new InvalidDataException();
             }
             return frame;
