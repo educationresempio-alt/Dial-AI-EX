@@ -163,3 +163,12 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Dati | L’app cerca prima l’archivio del nuovo nome e poi quelli delle due versioni precedenti. Riconosce la categoria della diagnostica nei vecchi rapporti senza riscriverli. Restano protetti entrambi i nomi degli eseguibili. |
 | Verifica | Superate 160 verifiche automatiche in entrambi i cicli. La prima anteprima mostrava il nuovo marchio tagliato nel menu. Adattato il carattere allo spazio disponibile e controllate le schermate con dati simulati. Verificati nome, versione e identificativi dei due installer. |
 | Installazione e ripristino | Conservati i pacchetti 2.4.2 per il ripristino. Provato l’aggiornamento alla 2.5.0, l’avvio dal nuovo collegamento e il titolo della finestra. Verificata l’integrità di registro e rapporti. Il servizio preesistente è rimasto attivo, senza reinstallare servizio o driver. |
+
+## 30 dicembre 2026 · Accesso pubblico a Dial AI EX
+
+| Fase | Intervento e verifica |
+|---|---|
+| Obiettivo e controllo | Consentire la consultazione del progetto e il download senza account. Esaminati 11 commit, 183 versioni di file di testo, 38 immagini della documentazione, descrizioni delle release ed elenco dei 33 allegati. Non sono emersi rapporti personali o credenziali nei contenuti esaminati. |
+| Modifica | Reso pubblico il [repository Dial AI EX](https://github.com/educationresempio-alt/Dial-AI-EX) mantenendo cronologia, tag e release. Nessuna modifica ai pacchetti o alle installazioni. |
+| Verifica | Confermato l’accesso senza autenticazione al progetto e alla release 2.5.0. Scaricati MSI, EXE e file delle impronte senza autenticazione e confrontati i rispettivi SHA-256 con le copie locali. Tutti corrispondenti. |
+| Ripristino | È possibile riportare il repository a visibilità privata. Le copie già scaricate restano a disposizione di chi le ha ottenute. |
