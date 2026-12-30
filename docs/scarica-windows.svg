@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="286" height="66" viewBox="0 0 286 66" role="img" aria-labelledby="name">
+  <title id="name">Scarica per Windows · Installer MSI a 64 bit</title>
+  <rect x="1" y="1" width="284" height="64" rx="14" fill="#bef568" stroke="#90c44c" stroke-width="1.5"/>
+  <g fill="none" stroke="#142116" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M33 20v17m-7-7 7 7 7-7M21 39v5h24v-5"/>
+  </g>
+  <path d="M61 15v36" stroke="#93c64a"/>
+  <g font-family="Segoe UI,Arial,sans-serif" fill="#101b15">
+    <text x="78" y="30" font-size="18.5" font-weight="700">Scarica per Windows</text>
+    <text x="79" y="49" font-size="13.5" font-weight="500">Installer MSI · 64 bit</text>
+  </g>
+</svg>

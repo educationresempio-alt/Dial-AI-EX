@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="254" height="66" viewBox="0 0 254 66" role="img" aria-labelledby="name">
+  <title id="name">Versione portatile · EXE senza installazione</title>
+  <rect x="1" y="1" width="252" height="64" rx="14" fill="#20262c" stroke="#485660" stroke-width="1.5"/>
+  <g fill="none" stroke="#bfeef7" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="20" y="25" width="25" height="19" rx="3"/>
+    <path d="M27 25v-3a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v3M20 33q12.5 5 25 0M33 34v4"/>
+  </g>
+  <path d="M61 15v36" stroke="#45505b"/>
+  <g font-family="Segoe UI,Arial,sans-serif">
+    <text x="77" y="30" fill="#f5f8fa" font-size="18" font-weight="700">Versione portatile</text>
+    <text x="78" y="49" fill="#c6d3db" font-size="13.5">EXE · Senza installazione</text>
+  </g>
+</svg>

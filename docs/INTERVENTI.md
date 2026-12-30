@@ -172,3 +172,12 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Modifica | Reso pubblico il [repository Dial AI EX](https://github.com/educationresempio-alt/Dial-AI-EX) mantenendo cronologia, tag e release. Nessuna modifica ai pacchetti o alle installazioni. |
 | Verifica | Confermato l’accesso senza autenticazione al progetto e alla release 2.5.0. Scaricati MSI, EXE e file delle impronte senza autenticazione e confrontati i rispettivi SHA-256 con le copie locali. Tutti corrispondenti. |
 | Ripristino | È possibile riportare il repository a visibilità privata. Le copie già scaricate restano a disposizione di chi le ha ottenute. |
+
+## 30 dicembre 2026 · Pagina GitHub e download diretti
+
+| Fase | Intervento e verifica |
+|---|---|
+| Obiettivo | Rendere immediato il download e spiegare come interpretare la prima scansione. |
+| Modifica | Creati un banner e due pulsanti SVG locali per installer MSI e versione portatile EXE. I collegamenti puntano ai file dell’ultima release. Il README illustra analisi, temperature, processi e registro con dati simulati. Le istruzioni dettagliate sono raccolte nella [guida completa](GUIDA.md). |
+| Verifica | Verificati la conversione Markdown su GitHub, le anteprime chiare e scure a larghezze diverse, i tre SVG, 38 riferimenti locali e le 13 sezioni della guida precedente. Scaricati senza autenticazione i due pacchetti e le impronte tramite i nuovi link. I tre SHA-256 corrispondono alle copie locali della 2.5.0. |
+| Ripristino | La modifica riguarda solo documentazione e immagini. Il README precedente si recupera dalla cronologia Git. Nessun aggiornamento dell’app, dei rapporti o dei pacchetti. |

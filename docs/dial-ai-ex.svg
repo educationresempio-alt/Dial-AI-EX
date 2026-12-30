@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="246" viewBox="0 0 1120 246" role="img" aria-labelledby="name">
+  <title id="name">Dial AI EX · Diagnostica per Windows</title>
+  <defs>
+    <linearGradient id="background" x2="1" y2=".3">
+      <stop stop-color="#101316"/><stop offset="1" stop-color="#192127"/>
+    </linearGradient>
+    <linearGradient id="plot" x1="0" x2="1">
+      <stop stop-color="#fff" stop-opacity="0"/><stop offset=".38" stop-color="#fff"/>
+    </linearGradient>
+    <radialGradient id="face">
+      <stop stop-color="#2b353d"/><stop offset=".86" stop-color="#171e23"/><stop offset="1" stop-color="#12171b"/>
+    </radialGradient>
+    <linearGradient id="speed" x1="0" x2="1">
+      <stop stop-color="#75d9e8"/><stop offset=".45" stop-color="#bdf567"/><stop offset="1" stop-color="#ceff7a"/>
+    </linearGradient>
+    <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
+      <path d="M34 0H0V34" fill="none" stroke="#a8bed2" stroke-opacity=".14"/>
+    </pattern>
+    <mask id="fade"><rect x="440" width="680" height="246" fill="url(#plot)"/></mask>
+    <clipPath id="frame"><rect width="1120" height="246" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="1120" height="246" fill="url(#background)"/>
+    <g mask="url(#fade)">
+      <rect x="440" width="680" height="246" fill="url(#grid)"/>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.7">
+        <path stroke="#bca6ff" opacity=".66" d="M442 168H496L530 153 559 157 608 137 627 150 656 142 695 150 742 110H960L1019 145 1040 125 1060 131 1119 110"/>
+        <path stroke="#70d6eb" opacity=".8" d="M442 184L503 192 528 176 568 184 618 165 652 170 699 157 753 166H972L1002 182 1036 161 1070 172 1124 143"/>
+        <path stroke="#bef568" d="M436 144L482 132 508 143 539 109 574 121 601 86 624 106 657 63 689 97 716 88 764 110H994L1021 77 1045 97 1087 53 1120 76"/>
+      </g>
+      <circle cx="657" cy="63" r="13" fill="#bef568" opacity=".13"/>
+      <circle cx="657" cy="63" r="5" fill="#bef568"/>
+      <circle cx="1036" cy="161" r="4.3" fill="#70d6eb"/>
+    </g>
+    <circle cx="870" cy="165" r="157" fill="#101519" stroke="#344049" stroke-width="1.5"/>
+    <circle cx="870" cy="165" r="146" fill="url(#face)" stroke="#27343a" stroke-width="2"/>
+    <g fill="none" stroke-linecap="round">
+      <path d="M751.35 233.5 A137 137 0 1 1 988.65 233.5" stroke="#38434b" stroke-width="9"/>
+      <path d="M751.35 233.5 A137 137 0 0 1 971.81 73.33" stroke="url(#speed)" stroke-width="9"/>
+      <path d="M774.74 220 L760.88 228 M760.6 176.5 L744.69 178.17 M765.38 131.01 L750.17 126.06 M788.25 91.4 L776.36 80.69 M825.26 64.51 L818.75 49.89 M870 55 L870 39 M914.74 64.51 L921.25 49.89 M951.75 91.4 L963.64 80.69 M974.62 131.01 L989.83 126.06 M979.4 176.5 L995.31 178.17 M965.26 220 L979.12 228" stroke="#dbe5e9" stroke-width="3"/>
+      <path d="M764.14 214.82 L755.99 218.65 M760.34 205.78 L751.9 208.92 M757.31 196.46 L748.64 198.88 M755.07 186.92 L746.23 188.61 M753.03 167.45 L744.03 167.64 M753.23 157.65 L744.25 157.09 M754.26 147.91 L745.35 146.59 M756.09 138.28 L747.33 136.23 M762.14 119.66 L753.85 116.17 M766.31 110.79 L758.34 106.62 M771.21 102.31 L763.61 97.49 M776.81 94.26 L769.64 88.82 M789.91 79.71 L783.75 73.15 M797.33 73.31 L791.74 66.25 M805.25 67.55 L800.27 60.05 M813.63 62.47 L809.3 54.59 M831.52 54.51 L828.56 46.01 M840.9 51.68 L838.67 42.96 M850.49 49.64 L848.99 40.76 M860.21 48.41 L859.46 39.44 M879.79 48.41 L880.54 39.44 M889.51 49.64 L891.01 40.76 M899.1 51.68 L901.33 42.96 M908.48 54.51 L911.44 46.01 M926.37 62.47 L930.7 54.59 M934.75 67.55 L939.73 60.05 M942.67 73.31 L948.26 66.25 M950.09 79.71 L956.25 73.15" stroke="#b4e17c" stroke-width="1.8"/>
+      <path d="M963.19 94.26 L970.36 88.82 M968.79 102.31 L976.39 97.49 M973.69 110.79 L981.66 106.62 M977.86 119.66 L986.15 116.17 M983.91 138.28 L992.67 136.23 M985.74 147.91 L994.65 146.59 M986.77 157.65 L995.75 157.09 M986.97 167.45 L995.97 167.64 M984.93 186.92 L993.77 188.61 M982.69 196.46 L991.36 198.88 M979.66 205.78 L988.1 208.92 M975.86 214.82 L984.01 218.65" stroke="#6b7780" stroke-width="1.8"/>
+      <path d="M786 213.5 A97 97 0 1 1 954 213.5" stroke="#40505a" stroke-width="1.3"/>
+    </g>
+    <g transform="translate(870 165) rotate(-42)">
+      <path d="M-21 -5L-2 -10L108 0L-2 10L-21 5Z" fill="#bef568"/>
+      <circle r="17" fill="#bef568"/><circle r="8" fill="#12171b"/>
+    </g>
+    <g font-family="Segoe UI,Arial,sans-serif">
+      <text x="52" y="130" font-weight="800" font-style="italic" font-size="108" letter-spacing="-5" fill="#f7fafb">Dial AI</text>
+      <rect x="411" y="54" width="95" height="61" rx="15" fill="#bef568"/>
+      <text x="458" y="99" text-anchor="middle" font-weight="800" font-size="41" fill="#11161a">EX</text>
+      <text x="60" y="184" font-size="32" fill="#c7d2dc">Diagnostica per Windows</text>
+    </g>
+  </g>
+</svg>
