@@ -181,3 +181,11 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Modifica | Creati un banner e due pulsanti SVG locali per installer MSI e versione portatile EXE. I collegamenti puntano ai file dell’ultima release. Il README illustra analisi, temperature, processi e registro con dati simulati. Le istruzioni dettagliate sono raccolte nella [guida completa](GUIDA.md). |
 | Verifica | Verificati la conversione Markdown su GitHub, le anteprime chiare e scure a larghezze diverse, i tre SVG, 38 riferimenti locali e le 13 sezioni della guida precedente. Scaricati senza autenticazione i due pacchetti e le impronte tramite i nuovi link. I tre SHA-256 corrispondono alle copie locali della 2.5.0. |
 | Ripristino | La modifica riguarda solo documentazione e immagini. Il README precedente si recupera dalla cronologia Git. Nessun aggiornamento dell’app, dei rapporti o dei pacchetti. |
+
+## 30 dicembre 2026 · Collegamento ai post LinkedIn
+
+| Fase | Intervento e verifica |
+|---|---|
+| Obiettivo | Rendere raggiungibili dal progetto i post dell’autore senza pubblicare contenuti sui social. |
+| Verifica | Confrontato il profilo indicato su GitHub con quello attivo su LinkedIn. Verificata la destinazione della scheda Post. La visibilità dei contenuti dipende da LinkedIn. |
+| Modifica e ripristino | Aggiunto un collegamento diretto nel README, rimovibile eliminando il relativo paragrafo. Nessuna pubblicazione su LinkedIn, modifica del profilo o sincronizzazione automatica. |

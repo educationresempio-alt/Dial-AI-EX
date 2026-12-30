@@ -18,6 +18,10 @@
   <a href="https://github.com/educationresempio-alt/Dial-AI-EX/releases/latest">Ultima versione</a> · <a href="https://github.com/educationresempio-alt/Dial-AI-EX/releases/latest/download/SHA256SUMS.txt">SHA-256</a> · <a href="docs/GUIDA.md">Guida completa</a>
 </p>
 
+<p align="center">
+  <a href="https://www.linkedin.com/in/exampleraff/recent-activity/all/"><strong>Leggi i miei post su LinkedIn ↗</strong></a>
+</p>
+
 ## Una prova di 30 secondi
 
 1. **Apri Dial AI EX.** L’[installer MSI](https://github.com/educationresempio-alt/Dial-AI-EX/releases/latest/download/Dial-AI-EX.msi) aggiunge l’app al menu Start. Se preferisci avviarla subito, usa l’[eseguibile portatile](https://github.com/educationresempio-alt/Dial-AI-EX/releases/latest/download/Dial-AI-EX.exe).
