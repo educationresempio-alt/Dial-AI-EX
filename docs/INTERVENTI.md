@@ -189,3 +189,11 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Obiettivo | Rendere raggiungibili dal progetto i post dell’autore senza pubblicare contenuti sui social. |
 | Verifica | Confrontato il profilo indicato su GitHub con quello attivo su LinkedIn. Verificata la destinazione della scheda Post. La visibilità dei contenuti dipende da LinkedIn. |
 | Modifica e ripristino | Aggiunto un collegamento diretto nel README, rimovibile eliminando il relativo paragrafo. Nessuna pubblicazione su LinkedIn, modifica del profilo o sincronizzazione automatica. |
+
+## 31 dicembre 2026 · Descrizione del progetto su GitHub
+
+| Fase | Intervento e verifica |
+|---|---|
+| Obiettivo | Spiegare come individuare i programmi che rallentano il PC mentre lavorano gli agenti AI. |
+| Modifica | Aggiornati la descrizione breve e il README per evidenziare il confronto dei consumi di CPU e RAM di ChatGPT, Codex, processi avviati e altre applicazioni. |
+| Verifica e ripristino | Controllati i riferimenti alle metriche nella guida. Le modifiche riguardano solo la presentazione del progetto. Il testo precedente del README resta nella cronologia Git. |

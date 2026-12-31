@@ -3,8 +3,9 @@
 </h1>
 
 <p align="center">
-  <strong>Scopri cosa rallenta il PC mentre lavori.</strong><br>
-  Controlla CPU, RAM, disco e temperature. Distingui il carico di ChatGPT e Codex da quello delle altre app.
+  <strong>Quali programmi rallentano il PC e sottraggono risorse agli agenti AI?</strong><br>
+  Dial AI EX ti mostra quanta CPU e RAM usano ChatGPT, Codex e i processi che avviano.<br>
+  Confronta i consumi con quelli delle altre app e controlla l’attività del disco e le temperature.
 </p>
 
 <p align="center">
