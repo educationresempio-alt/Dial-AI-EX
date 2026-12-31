@@ -4,8 +4,14 @@
 
 <p align="center">
   <strong>Quali programmi rallentano il PC e sottraggono risorse agli agenti AI?</strong><br>
-  Dial AI EX ti mostra quanta CPU e RAM usano ChatGPT, Codex e i processi che avviano.<br>
-  Confronta i consumi con quelli delle altre app e controlla l’attività del disco e le temperature.
+  Dial AI EX riunisce in un unico programma gratuito funzioni di Gestione attività di Windows, CPU Temp e altri strumenti di monitoraggio.<br>
+  Confronta l’uso di CPU e RAM di ChatGPT, Codex e dei processi che avviano con quello delle altre app. Controlla l’attività del disco e le temperature di CPU, scheda madre e GPU sui dispositivi supportati.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><strong>Licenza e codice sorgente pubblico</strong></a><br>
+  Uso gratuito anche in azienda. Puoi modificare il codice per uso personale e contribuire al progetto.<br>
+  La rivendita, anche di versioni modificate, e l’integrazione in prodotti commerciali richiedono un’autorizzazione scritta.
 </p>
 
 <p align="center">

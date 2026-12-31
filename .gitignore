@@ -4,6 +4,7 @@
 !.gitattributes
 !AGENTS.md
 !README.md
+!/LICENSE
 !/docs/*.md
 !/docs/anteprima.png
 !/docs/inizio.png

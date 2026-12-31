@@ -197,3 +197,12 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Obiettivo | Spiegare come individuare i programmi che rallentano il PC mentre lavorano gli agenti AI. |
 | Modifica | Aggiornati la descrizione breve e il README per evidenziare il confronto dei consumi di CPU e RAM di ChatGPT, Codex, processi avviati e altre applicazioni. |
 | Verifica e ripristino | Controllati i riferimenti alle metriche nella guida. Le modifiche riguardano solo la presentazione del progetto. Il testo precedente del README resta nella cronologia Git. |
+
+## Licenza e presentazione di Dial AI EX
+
+| Fase | Intervento e verifica |
+|---|---|
+| Obiettivo | Consentire l’uso gratuito anche in azienda e riservare ai titolari l’autorizzazione alla rivendita anche di versioni modificate. |
+| Modifica | Aggiunta la licenza personalizzata in LICENSE. Il README descrive il monitoraggio degli agenti, le temperature e le condizioni per modifiche personali e contributi. |
+| Verifica | Verificati l’assenza di una precedente licenza generale, il riferimento alle licenze dei componenti di terzi nella guida e il collegamento dal README. |
+| Ripristino | La cronologia Git conserva la presentazione precedente. Un eventuale cambio di licenza richiede una valutazione separata dei diritti già concessi. |
