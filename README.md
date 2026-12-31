@@ -5,7 +5,8 @@
 <p align="center">
   <strong>Quali programmi rallentano il PC e sottraggono risorse agli agenti AI?</strong><br>
   Dial AI EX riunisce in un unico programma gratuito funzioni di Gestione attività di Windows, CPU Temp e altri strumenti di monitoraggio.<br>
-  Confronta l’uso di CPU e RAM di ChatGPT, Codex e dei processi che avviano con quello delle altre app. Controlla l’attività del disco e le temperature di CPU, scheda madre e GPU sui dispositivi supportati.
+  <strong>Monitora CPU, GPU, RAM e disco.</strong> Segui in tempo reale le temperature di GPU, processore e scheda madre sui dispositivi supportati.<br>
+  Confronta l’uso di CPU e RAM di ChatGPT, Codex e dei processi che avviano con quello delle altre app.
 </p>
 
 <p align="center">
@@ -34,6 +35,7 @@
 1. **Apri Dial AI EX.** L’[installer MSI](https://github.com/educationresempio-alt/Dial-AI-EX/releases/latest/download/Dial-AI-EX.msi) aggiunge l’app al menu Start. Se preferisci avviarla subito, usa l’[eseguibile portatile](https://github.com/educationresempio-alt/Dial-AI-EX/releases/latest/download/Dial-AI-EX.exe).
 2. **Riproduci il rallentamento.** In **Analisi** scegli **30 s**, premi **Avvia scansione** e continua a lavorare.
 3. **Trova il programma più attivo.** Ordina la tabella per **CPU**, **RAM max** o **I/O**. Apri **Dettagli** per controllare il programma selezionato.
+4. **Controlla il carico della GPU.** Apri **Rapporto HTML** e cerca **Grafica**. Se Windows fornisce i dati, trovi la percentuale di utilizzo del motore GPU più attivo al termine della scansione. È una lettura istantanea.
 
 ![Analisi di esempio con CPU al 94,9%, grafico della scansione e processi ordinati per utilizzo della CPU](docs/anteprima.png)
 

@@ -206,3 +206,12 @@ La cronologia Git identifica le revisioni dei sorgenti. Il registro locale dell'
 | Modifica | Aggiunta la licenza personalizzata in LICENSE. Il README descrive il monitoraggio degli agenti, le temperature e le condizioni per modifiche personali e contributi. |
 | Verifica | Verificati l’assenza di una precedente licenza generale, il riferimento alle licenze dei componenti di terzi nella guida e il collegamento dal README. |
 | Ripristino | La cronologia Git conserva la presentazione precedente. Un eventuale cambio di licenza richiede una valutazione separata dei diritti già concessi. |
+
+## GPU nella presentazione su GitHub
+
+| Intervento | Dettaglio |
+| --- | --- |
+| Obiettivo | Rendere visibile il monitoraggio GPU nella descrizione del progetto. |
+| Modifica | Aggiornati la descrizione breve e il README con le indicazioni per trovare il carico della GPU nel rapporto HTML. |
+| Verifica | WindowsProbe e Html confermano la lettura del motore più attivo a fine scansione. Il grafico in tempo reale mostra la temperatura. Verificata la descrizione salvata su GitHub. |
+| Ripristino | Ripristinare la descrizione precedente e annullare la modifica alla documentazione. Nessuna modifica al programma. |
